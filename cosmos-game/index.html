@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ПУСТОТА // ЭХО АРТЕФАКТОВ</title>
+    <!-- Подключение шрифтов с поддержкой кириллицы и запасными системными шрифтами -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           БАЗОВЫЕ ПЕРЕМЕННЫЕ И СТИЛИ ИНТЕРФЕЙСА (ВЕКТОРНЫЙ МИНИМАЛИЗМ И НЕОН)
+           ========================================================================== */
+        :root {
+            --bg-void: #03050a;
+            --bg-deep: #090e1c;
+            --neon-cyan: #00f3ff;
+            --neon-violet: #9d4edd;
+            --neon-amber: #ffb703;
+            --neon-emerald: #06d6a0;
+            --neon-rose: #ff4d6d;
+            --text-primary: #e8f1f8;
+            --text-secondary: #8ca3b8;
+            --glass-bg: rgba(7, 12, 24, 0.68);
+            --glass-border: rgba(0, 243, 255, 0.24);
+            --font-ui: 'Exo 2', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-void);
+            color: var(--text-primary);
+            font-family: var(--font-ui);
+            touch-action: none;
+        }
+
+        /* Игровой холст на весь экран */
+        #gameCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            cursor: crosshair;
+        }
+
+        /* Стеклянные панели HUD */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), inset 0 0 20px rgba(0, 243, 255, 0.04);
+        }
+
+        /* ==========================================================================
+           ВЕРХНИЙ И НИЖНИЙ HUD
+           ========================================================================== */
+        #hud {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        #hud.visible {
+            opacity: 1;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        /* Счётчик артефактов */
+        .artifact-tracker {
+            padding: 10px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tracker-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .tracker-label {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            letter-spacing: 0.14em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .tracker-count {
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
+        }
+
+        /* Индикаторы-ячейки найденных артефактов */
+        .artifact-pips {
+            display: flex;
+            gap: 6px;
+        }
+
+        .pip {
+            width: 14px;
+            height: 5px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pip.found {
+            border-color: transparent;
+            transform: scaleY(1.2);
+        }
+
+        /* Кнопки интерфейса */
+        .hud-btn {
+            background: rgba(9, 16, 32, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 243, 255, 0.28);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            letter-spacing: 0.08em;
+            padding: 10px 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .hud-btn:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 243, 255, 0.12);
+            box-shadow: 0 0 18px rgba(0, 243, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .hud-btn:active {
+            transform: translateY(0);
+        }
+
+        .hud-btn.active {
+            border-color: var(--neon-emerald);
+            color: var(--neon-emerald);
+        }
+
+        .hud-btn.muted {
+            border-color: rgba(255, 77, 109, 0.4);
+            color: var(--text-secondary);
+        }
+
+        /* Телеметрия в правом верхнем углу */
+        .telemetry-box {
+            padding: 9px 14px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 3px;
+        }
+
+        .telemetry-val {
+            color: var(--text-primary);
+        }
+
+        /* Нижняя панель HUD */
+        .hud-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 12px;
+        }
+
+        .controls-hint {
+            padding: 8px 14px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+            line-height: 1.5;
+            pointer-events: auto;
+        }
+
+        .controls-hint span {
+            color: var(--neon-cyan);
+        }
+
+        /* Кнопка форсажа для сенсорных экранов и удобного клика */
+        #touchBoostBtn {
+            pointer-events: auto;
+            padding: 14px 20px;
+            border-radius: 14px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            color: var(--neon-cyan);
+            background: rgba(6, 14, 28, 0.78);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.15);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        #touchBoostBtn.boosting, #touchBoostBtn:active {
+            background: rgba(0, 243, 255, 0.25);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 26px rgba(0, 243, 255, 0.45);
+            color: #ffffff;
+        }
+
+        /* ==========================================================================
+           ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ / СТАТУС СКАНИРОВАНИЯ
+           ========================================================================== */
+        #toastBanner {
+            position: fixed;
+            top: 86px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-14px);
+            z-index: 15;
+            padding: 8px 18px;
+            border-radius: 99px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            letter-spacing: 0.1em;
+            color: var(--neon-cyan);
+            background: rgba(5, 11, 22, 0.82);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            backdrop-filter: blur(10px);
+            pointer-events: none;
+            opacity: 0;
+            transition: all 0.35s ease;
+            white-space: nowrap;
+        }
+
+        #toastBanner.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ==========================================================================
+           МОДАЛЬНЫЕ ОКНА (СТАРТОВЫЙ ЭКРАН, ИНФО-СПРАВКА, БОРТОВОЙ ЖУРНАЛ, ФИНАЛ)
+           ========================================================================== */
+        .overlay-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            background: radial-gradient(circle at center, rgba(6, 12, 26, 0.55) 0%, rgba(2, 4, 9, 0.88) 100%);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.45s ease;
+        }
+
+        .overlay-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 580px;
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+            padding: 28px;
+            border-radius: 20px;
+            background: rgba(7, 13, 26, 0.86);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 40px rgba(0, 243, 255, 0.1);
+            transform: scale(0.95) translateY(10px);
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            overflow: hidden;
+        }
+
+        .overlay-backdrop.active .modal-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-card.wide {
+            max-width: 760px;
+        }
+
+        /* Стартовый экран */
+        .title-badge {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.25em;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .game-title {
+            font-size: clamp(1.8rem, 4.5vw, 2.75rem);
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            line-height: 1.15;
+            background: linear-gradient(135deg, #ffffff 15%, #00f3ff 65%, #9d4edd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 16px;
+        }
+
+        .game-subtitle {
+            font-size: 0.98rem;
+            line-height: 1.65;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            font-weight: 300;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 26px;
+        }
+
+        .feature-item {
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        .feature-item strong {
+            display: block;
+            font-family: var(--font-mono);
+            color: var(--text-primary);
+            font-size: 0.74rem;
+            margin-bottom: 4px;
+            letter-spacing: 0.06em;
+        }
+
+        /* Главная неоновая кнопка */
+        .primary-btn {
+            width: 100%;
+            padding: 15px 24px;
+            border-radius: 14px;
+            border: 1px solid var(--neon-cyan);
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.18), rgba(157, 78, 221, 0.18));
+            color: #ffffff;
+            font-family: var(--font-mono);
+            font-size: 0.92rem;
+            font-weight: 600;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.22);
+        }
+
+        .primary-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.32), rgba(157, 78, 221, 0.32));
+            box-shadow: 0 0 36px rgba(0, 243, 255, 0.45);
+            transform: translateY(-2px);
+        }
+
+        /* Карточка информационной справки об артефакте */
+        .artifact-modal-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .artifact-preview-box {
+            width: 68px;
+            height: 68px;
+            border-radius: 16px;
+            background: rgba(3, 6, 14, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .artifact-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .artifact-code {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        .artifact-title {
+            font-size: 1.32rem;
+            font-weight: 600;
+            color: #ffffff;
+            line-height: 1.25;
+        }
+
+        .artifact-scroll {
+            overflow-y: auto;
+            padding-right: 6px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .artifact-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .artifact-scroll::-webkit-scrollbar-thumb {
+            background: rgba(0, 243, 255, 0.3);
+            border-radius: 99px;
+        }
+
+        .fact-section {
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--neon-cyan);
+        }
+
+        .fact-section-title {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .fact-text {
+            font-size: 0.94rem;
+            line-height: 1.65;
+            color: var(--text-primary);
+            font-weight: 300;
+        }
+
+        .lore-section {
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: rgba(157, 78, 221, 0.06);
+            border: 1px solid rgba(157, 78, 221, 0.22);
+            font-style: italic;
+            font-size: 0.88rem;
+            line-height: 1.6;
+            color: #cbd8e6;
+        }
+
+        /* Список в бортовом журнале */
+        .codex-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            padding-right: 6px;
+            margin-bottom: 18px;
+        }
+
+        .codex-item {
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.25s ease;
+        }
+
+        .codex-item.unlocked {
+            cursor: pointer;
+        }
+
+        .codex-item.unlocked:hover {
+            background: rgba(0, 243, 255, 0.07);
+            border-color: rgba(0, 243, 255, 0.3);
+        }
+
+        .codex-item.locked {
+            opacity: 0.5;
+        }
+
+        .codex-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .codex-item-name {
+            font-weight: 600;
+            font-size: 0.96rem;
+        }
+
+        .codex-item-status {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+        }
+
+        .codex-item-desc {
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .secondary-btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 13px 18px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .secondary-btn:hover {
+            border-color: var(--neon-cyan);
+            background: rgba(0, 243, 255, 0.1);
+        }
+
+        /* Адаптивность для мобильных экранов */
+        @media (max-width: 640px) {
+            #hud {
+                padding: 10px;
+            }
+            .artifact-tracker {
+                padding: 8px 12px;
+            }
+            .pip {
+                width: 9px;
+            }
+            .controls-hint {
+                display: none;
+            }
+            .modal-card {
+                padding: 20px;
+            }
+            .telemetry-box {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Главный игровой холст -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Всплывающее информационное уведомление -->
+    <div id="toastBanner">СКАНИРОВАНИЕ РЕЗОНАНСА...</div>
+
+    <!-- Игровой интерфейс (HUD) -->
+    <div id="hud">
+        <div class="hud-top">
+            <div class="hud-group" style="flex-wrap: wrap;">
+                <!-- Счётчик найденных артефактов -->
+                <div class="glass-panel artifact-tracker">
+                    <div class="tracker-header">
+                        <span class="tracker-label">АРТЕФАКТЫ</span>
+                        <span class="tracker-count" id="artifactCountText">0 / 10</span>
+                    </div>
+                    <div class="artifact-pips" id="artifactPips"></div>
+                </div>
+
+                <!-- Кнопка открытия бортового журнала -->
+                <button class="hud-btn" id="openCodexBtn" title="Открыть архив научных справок [J]">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                    <span>ЖУРНАЛ</span>
+                </button>
+            </div>
+
+            <div class="hud-group">
+                <!-- Телеметрия корабля -->
+                <div class="glass-panel telemetry-box">
+                    <div>СЕКТОР: <span class="telemetry-val" id="sectorCoord">00.0 : 00.0</span></div>
+                    <div>СКОРОСТЬ: <span class="telemetry-val" id="speedReadout">0.0 км/с</span></div>
+                </div>
+
+                <!-- Переключатель звука -->
+                <button class="hud-btn active" id="audioToggleBtn" title="Включить или выключить звук">
+                    <svg id="soundIconOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                    <svg id="soundIconOff" style="display:none;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                    <span id="audioToggleLabel">ЗВУК: ВКЛ</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="hud-bottom">
+            <div class="glass-panel controls-hint">
+                <span>W A S D / СТРЕЛКИ</span> — тяга и курс &nbsp;•&nbsp;
+                <span>SHIFT</span> — ионный форсаж &nbsp;•&nbsp;
+                <span>МЫШЬ / КАСАНИЕ</span> — автопилот к точке
+            </div>
+
+            <button id="touchBoostBtn" title="Удерживайте для ионного форсажа">ФОРСАЖ</button>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         СТАРТОВЫЙ ЭКРАН
+         ========================================================================== -->
+    <div class="overlay-backdrop active" id="startOverlay">
+        <div class="modal-card">
+            <div class="title-badge">ЭКСПЕДИЦИЯ ГЛУБОКОГО КОСМОСА // СЕКТОР 09</div>
+            <h1 class="game-title">ПУСТОТА // ЭХО АРТЕФАКТОВ</h1>
+            <p class="game-subtitle">
+                Бескрайняя тишина межзвёздного пространства хранит следы древних астрофизических явлений и забытых зондов. 
+                Управляйте исследовательским челноком, следуйте за импульсами бортового радара и раскройте тайны десяти космических артефактов.
+            </p>
+            <div class="feature-grid">
+                <div class="feature-item">
+                    <strong>НАВИГАЦИЯ</strong>
+                    Используйте клавиши WASD / Стрелки или удерживайте курсор / палец на экране для полёта.
+                </div>
+                <div class="feature-item">
+                    <strong>ПЕЛЕНГ РАДАРА</strong>
+                    Орбитальная дуга вокруг корабля и радар в углу укажут вектор до ближайшего сигнала.
+                </div>
+                <div class="feature-item">
+                    <strong>АРХИВ ЗНАНИЙ</strong>
+                    Каждый артефакт открывает научную справку о реальных загадках Вселенной.
+                </div>
+            </div>
+            <button class="primary-btn" id="startGameBtn">НАЧАТЬ ПОЛЁТ</button>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         МОДАЛЬНОЕ ОКНО: ИНФОРМАЦИОННАЯ СПРАВКА ОБ АРТЕФАКТЕ
+         ========================================================================== -->
+    <div class="overlay-backdrop" id="factOverlay">
+        <div class="modal-card">
+            <div class="artifact-modal-header">
+                <div class="artifact-preview-box">
+                    <canvas id="artifactPreviewCanvas" width="64" height="64"></canvas>
+                </div>
+                <div class="artifact-meta">
+                    <span class="artifact-code" id="factCode">АРТЕФАКТ #01 // ОБНАРУЖЕН</span>
+                    <h2 class="artifact-title" id="factTitle">Название артефакта</h2>
+                </div>
+            </div>
+
+            <div class="artifact-scroll">
+                <div class="fact-section" id="factSectionBox">
+                    <div class="fact-section-title">ИНФОРМАЦИОННАЯ СПРАВКА // АСТРОФИЗИКА</div>
+                    <p class="fact-text" id="factScientificText"></p>
+                </div>
+                <div class="lore-section" id="factLoreText"></div>
+            </div>
+
+            <button class="primary-btn" id="closeFactBtn">ПРОДОЛЖИТЬ ПУТЕШЕСТВИЕ</button>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         МОДАЛЬНОЕ ОКНО: БОРТОВОЙ ЖУРНАЛ (АРХИВ)
+         ========================================================================== -->
+    <div class="overlay-backdrop" id="codexOverlay">
+        <div class="modal-card wide">
+            <div class="artifact-modal-header" style="margin-bottom: 14px; padding-bottom: 12px;">
+                <div class="artifact-meta">
+                    <span class="artifact-code" style="color: var(--neon-cyan);">БАЗА ДАННЫХ ЧЕЛНОКА «ЭХО-7»</span>
+                    <h2 class="artifact-title">Бортовой журнал артефактов</h2>
+                </div>
+            </div>
+
+            <div class="codex-list" id="codexList"></div>
+
+            <button class="secondary-btn" id="closeCodexBtn" style="width: 100%;">ВЕРНУТЬСЯ В КОСМОС</button>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         МОДАЛЬНОЕ ОКНО: ЗАВЕРШЕНИЕ ЭКСПЕДИЦИИ (10 / 10)
+         ========================================================================== -->
+    <div class="overlay-backdrop" id="completeOverlay">
+        <div class="modal-card">
+            <div class="title-badge" style="color: var(--neon-emerald);">СИНХРОНИЗАЦИЯ ЗАВЕРШЕНА // 10 ИЗ 10</div>
+            <h2 class="game-title" style="font-size: 2.1rem;">ЭХО ВСЕЛЕННОЙ СОБРАНО</h2>
+            <p class="game-subtitle">
+                Все десять космических артефактов сектора расшифрованы и занесены в бортовой журнал. 
+                Тишина пустоты больше не кажется безмолвной — теперь в ней звучит история звёзд, гравитационных волн и далёких миров.
+            </p>
+            <div class="modal-actions">
+                <button class="primary-btn" id="freeFlightBtn">СВОБОДНЫЙ ПОЛЁТ</button>
+                <button class="secondary-btn" id="completeCodexBtn">ОТКРЫТЬ ЖУРНАЛ</button>
+                <button class="secondary-btn" id="restartExpeditionBtn">НОВАЯ ЭКСПЕДИЦИЯ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================================================
+         * ПУСТОТА // ЭХО АРТЕФАКТОВ
+         * Однофайловая 2D-игра в стиле векторного минимализма и инди-эмбиента.
+         * Включает процедурный рендеринг Canvas 2D, многослойный параллакс,
+         * физику инерционного полёта, систему радаров и генеративный звук Web Audio API.
+         * ==========================================================================
+         */
+
+        // ==========================================================================
+        // 1. БАЗА ДАННЫХ КОСМИЧЕСКИХ АРТЕФАКТОВ (10 УНИКАЛЬНЫХ ОБЪЕКТОВ И ФАКТОВ)
+        // ==========================================================================
+        const ARTIFACTS_DATA = [
+            {
+                id: 1,
+                code: "АРТЕФАКТ #01 // LGM-1",
+                name: "Маяк пульсара PSR B1919+21",
+                color: "#00f3ff",
+                shape: "pulsar",
+                fact: "В 1967 году астрофизик Джоселин Белл Бернелл зафиксировала строго периодические радиоимпульсы каждые 1,337 секунды. Сигнал был настолько точным, что первооткрыватели в шутку обозначили его как LGM-1 («Маленькие зелёные человечки»). Позже выяснилось, что это первый открытый пульсар — стремительно вращающаяся нейтронная звезда, чьи узкие пучки излучения словно маяк пересекают просторы Галактики.",
+                lore: "«Кристаллический резонатор всё ещё отбивает ритм 1,337 секунды. Идеальный метроном в сердце пустоты»."
+            },
+            {
+                id: 2,
+                code: "АРТЕФАКТ #02 // СВЕРХПУСТОТА",
+                name: "Эхо Войда Волопаса",
+                color: "#9d4edd",
+                shape: "void_prism",
+                fact: "Войд Волопаса — одна из крупнейших известных сверхпустот во Вселенной диаметром около 330 миллионов световых лет. В области пространства, где по расчётам должно находиться порядка 2000 галактик, обнаружено всего 60. Если бы Земля находилась в центре этого войда, человечество не узнало бы о существовании других галактик вплоть до 1960-х годов.",
+                lore: "«Внутри этой полупрозрачной сферы датчики регистрируют почти абсолютное ничто — лишь слабый шёпот одиноких звёздных островов»."
+            },
+            {
+                id: 3,
+                code: "АРТЕФАКТ #03 // ПОСЛАНИЕ 1977",
+                name: "Золотой диск «Вояджера»",
+                color: "#ffb703",
+                shape: "voyager_disc",
+                fact: "На борту космических аппаратов «Вояджер-1» и «Вояджер-2», запущенных в 1977 году, закреплены позолоченные медные грампластинки с записью звуков Земли, музыки, приветствий на 55 языках и пульсарной картой, указывающей координаты Солнечной системы. Срок сохранности записи в межзвёздной среде оценивается более чем в миллиард лет.",
+                lore: "«Тонкие гравированные дорожки хранят шум дождя, сердцебиение и координаты голубой планеты у жёлтого карлика»."
+            },
+            {
+                id: 4,
+                code: "АРТЕФАКТ #04 // SGR 1806-20",
+                name: "Ядро магнетара",
+                color: "#ff4d6d",
+                shape: "magnetar",
+                fact: "Магнетары — редкий тип нейтронных звёзд с магнитным полем в квадриллион гаусс (в триллионы раз сильнее магнитного поля Земли). В декабре 2004 года вспышка на магнетаре SGR 1806-20 за десятую долю секунды высвободила больше энергии, чем Солнце излучает за 150 000 лет, и даже частично ионизировала верхние слои атмосферы Земли на расстоянии 50 000 световых лет.",
+                lore: "«Силовые линии вокруг артефакта изгибают свет и заставляют стрелки приборов дрожать от колоссального напряжения»."
+            },
+            {
+                id: 5,
+                code: "АРТЕФАКТ #05 // 2.725 КЕЛЬВИНА",
+                name: "Капсула реликтового излучения",
+                color: "#06d6a0",
+                shape: "cmb_sphere",
+                fact: "Космический микроволновый фон (реликтовое излучение) — это тепловое эхо Большого взрыва, возникшее спустя 380 000 лет после рождения Вселенной, когда она впервые стала прозрачной для света. Сегодня эти древнейшие фотоны остыли до температуры 2,725 К и равномерно заполняют весь космос.",
+                lore: "«Настройка приёмника на микроволновый диапазон превращает статический шум пустоты в колыбельную молодого мира»."
+            },
+            {
+                id: 6,
+                code: "АРТЕФАКТ #06 // КОЧЕВНИК",
+                name: "Маяк планеты-сироты",
+                color: "#72efdd",
+                shape: "rogue_orbit",
+                fact: "Планеты-сироты (межзвёздные планеты) не привязаны гравитацией ни к одной звезде и свободно дрейфуют в вечной ночи Галактики. По оценкам астрономов, в Млечном Пути таких блуждающих миров может быть миллиарды. Некоторые из них способны сохранять подлёдные океаны благодаря внутреннему радиогенному теплу и плотным водородным атмосферам.",
+                lore: "«Без рассветов и закатов этот мир вечно скользит между созвездиями, освещаемый лишь собственным тёплым ядром»."
+            },
+            {
+                id: 7,
+                code: "АРТЕФАКТ #07 // GW150914",
+                name: "Интерферометр гравитационной ряби",
+                color: "#4361ee",
+                shape: "grav_wave",
+                fact: "Гравитационные волны — это рябь самой ткани пространства-времени, предсказанная Альбертом Эйнштейном в 1916 году и впервые напрямую зарегистрированная обсерваторией LIGO в 2015 году. Сигнал возник от слияния двух чёрных дыр на расстоянии 1,3 миллиарда световых лет и изменил длину 4-километровых детекторов на величину меньше тысячной доли диаметра протона.",
+                lore: "«Концентрические кольца артефакта сжимаются и растягиваются в такт далёкому танцу двух сингулярностей»."
+            },
+            {
+                id: 8,
+                code: "АРТЕФАКТ #08 // РУБЕЖ 1 СВ. ГОД",
+                name: "Осколок облака Оорта",
+                color: "#ffd166",
+                shape: "oort_crystal",
+                fact: "Облако Оорта — гипотетическая сферическая оболочка из триллионов ледяных планетезималей, окружающая Солнечную систему на расстоянии от 2 000 до 100 000 астрономических единиц (почти до четверти пути к ближайшей звезде Проксиме Центавра). Именно оттуда к Солнцу прилетают долгопериодические кометы.",
+                lore: "«Первозданный лёд, не знавший солнечного ветра со времён формирования планет, светится холодным янтарным огнём»."
+            },
+            {
+                id: 9,
+                code: "АРТЕФАКТ #09 // МИЛЛИСЕКУНДА",
+                name: "Резонатор быстрого радиовсплеска",
+                color: "#f72585",
+                shape: "frb_burst",
+                fact: "Быстрые радиовсплески (FRB) — загадочные внегалактические радиоимпульсы длительностью всего несколько миллисекунд. За это ничтожное мгновение источник успевает выбросить в радиодиапазоне столько же энергии, сколько Солнце излучает за несколько дней или даже недель.",
+                lore: "«Короткая ослепительная вспышка в тишине эфира — и снова лишь бескрайняя темнота на миллионы парсек вокруг»."
+            },
+            {
+                id: 10,
+                code: "АРТЕФАКТ #10 // СКРЫТАЯ МАССА",
+                name: "Узел космической паутины",
+                color: "#00f3ff",
+                shape: "dark_web",
+                fact: "На долю обычной барионной материи, из которой состоят звёзды, планеты и мы сами, приходится лишь около 5% Вселенной. Около 27% составляет тёмная материя — невидимая субстанция, которая не испускает и не поглощает свет, но формирует гигантскую гравитационную «космическую паутину», удерживающую галактики от разлёта.",
+                lore: "«Незримый каркас мироздания проявляется в тонких нитях гравитационного линзирования, связывающих всю пустоту воедино»."
+            }
+        ];
+
+        // ==========================================================================
+        // 2. ПРОЦЕДУРНЫЙ АУДИО-СИНТЕЗАТОР (WEB AUDIO API)
+        //    - Инди-эмбиент пэд (глубокий космос с медленной модуляцией фильтра и эхом)
+        //    - Звук двигателей и форсажа (реактивный шум + низкочастотный гул)
+        //    - Звук сонара/радара (мягкий импульс, реагирующий на близость артефакта)
+        //    - Звуки интерфейса и кристаллический аккорд при находке артефакта
+        // ==========================================================================
+        class SpaceAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.initialized = false;
+                this.masterGain = null;
+                this.ambientGain = null;
+                this.thrusterGain = null;
+                this.thrusterFilter = null;
+                this.engineHumOsc = null;
+                this.engineHumGain = null;
+                this.radarTimer = 0;
+            }
+
+            /**
+             * Инициализация аудио-контекста по первому взаимодействию пользователя
+             */
+            init() {
+                if (this.initialized) {
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                    return;
+                }
+
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+
+                    // Главный регулятор громкости
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = this.enabled ? 0.85 : 0.0001;
+                    this.masterGain.connect(this.ctx.destination);
+
+                    this._setupAmbientDrone();
+                    this._setupThrusterSynth();
+                    this.initialized = true;
+                } catch (err) {
+                    console.warn("Web Audio API недоступен:", err);
+                }
+            }
+
+            /**
+             * Инди-эмбиент: глубокий космический синтезаторный фон + стерео-задержка
+             */
+            _setupAmbientDrone() {
+                const now = this.ctx.currentTime;
+                this.ambientGain = this.ctx.createGain();
+                this.ambientGain.gain.setValueAtTime(0.001, now);
+                this.ambientGain.gain.linearRampToValueAtTime(0.22, now + 3.0);
+
+                // Низкочастотный фильтр для мягкого обволакивающего тембра
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 340;
+                filter.Q.value = 2.5;
+
+                // Медленный LFO для плавного «дыхания» космоса
+                const lfo = this.ctx.createOscillator();
+                lfo.type = 'sine';
+                lfo.frequency.value = 0.065;
+                const lfoGain = this.ctx.createGain();
+                lfoGain.gain.value = 160;
+                lfo.connect(lfoGain);
+                lfoGain.connect(filter.frequency);
+                lfo.start();
+
+                // Пространственное эхо (Delay + Feedback)
+                const delay = this.ctx.createDelay(2.0);
+                delay.delayTime.value = 0.55;
+                const feedback = this.ctx.createGain();
+                feedback.gain.value = 0.42;
+                const delayFilter = this.ctx.createBiquadFilter();
+                delayFilter.type = 'lowpass';
+                delayFilter.frequency.value = 900;
+
+                delay.connect(delayFilter);
+                delayFilter.connect(feedback);
+                feedback.connect(delay);
+
+                filter.connect(this.ambientGain);
+                filter.connect(delay);
+                delayFilter.connect(this.ambientGain);
+                this.ambientGain.connect(this.masterGain);
+
+                // Аккорд глубины космоса (C2, G2, D3, B3 — атмосферный минорный/лидийский оттенок)
+                const freqs = [65.41, 98.00, 146.83, 246.94];
+                freqs.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+                    osc.frequency.value = f;
+                    osc.detune.value = (idx - 1.5) * 6;
+
+                    const voiceGain = this.ctx.createGain();
+                    voiceGain.gain.value = idx === 0 ? 0.35 : 0.14;
+
+                    osc.connect(voiceGain);
+                    voiceGain.connect(filter);
+                    osc.start();
+                });
+            }
+
+            /**
+             * Процедурный звук двигателей: розовый шум + низкий резонансный гул реактора
+             */
+            _setupThrusterSynth() {
+                const bufferSize = this.ctx.sampleRate * 2;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+
+                // Генерация мягкого коричнево-розового шума
+                let lastOut = 0.0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    output[i] = (lastOut + (0.04 * white)) / 1.04;
+                    lastOut = output[i];
+                    output[i] *= 2.8;
+                }
+
+                const noiseSource = this.ctx.createBufferSource();
+                noiseSource.buffer = noiseBuffer;
+                noiseSource.loop = true;
+
+                this.thrusterFilter = this.ctx.createBiquadFilter();
+                this.thrusterFilter.type = 'lowpass';
+                this.thrusterFilter.frequency.value = 120;
+                this.thrusterFilter.Q.value = 1.4;
+
+                this.thrusterGain = this.ctx.createGain();
+                this.thrusterGain.gain.value = 0.0001;
+
+                noiseSource.connect(this.thrusterFilter);
+                this.thrusterFilter.connect(this.thrusterGain);
+                this.thrusterGain.connect(this.masterGain);
+                noiseSource.start();
+
+                // Низкий ионный гул двигателя
+                this.engineHumOsc = this.ctx.createOscillator();
+                this.engineHumOsc.type = 'triangle';
+                this.engineHumOsc.frequency.value = 52;
+
+                this.engineHumGain = this.ctx.createGain();
+                this.engineHumGain.gain.value = 0.0001;
+
+                this.engineHumOsc.connect(this.engineHumGain);
+                this.engineHumGain.connect(this.masterGain);
+                this.engineHumOsc.start();
+            }
+
+            /**
+             * Плавное обновление звука тяги двигателя и импульсов радара каждый кадр
+             */
+            update(dt, thrustLevel, isBoosting, nearestNormDist, hasTargets) {
+                if (!this.initialized || !this.enabled) return;
+                const now = this.ctx.currentTime;
+
+                // Звук тяги
+                const targetNoiseGain = thrustLevel > 0 ? (isBoosting ? 0.24 : 0.12 * thrustLevel) : 0.0001;
+                const targetFilterFreq = thrustLevel > 0 ? (isBoosting ? 620 : 280 + thrustLevel * 120) : 90;
+                const targetHumGain = thrustLevel > 0 ? (isBoosting ? 0.11 : 0.055 * thrustLevel) : 0.0001;
+                const targetHumFreq = isBoosting ? 82 : 52 + thrustLevel * 14;
+
+                this.thrusterGain.gain.setTargetAtTime(targetNoiseGain, now, 0.08);
+                this.thrusterFilter.frequency.setTargetAtTime(targetFilterFreq, now, 0.1);
+                this.engineHumGain.gain.setTargetAtTime(targetHumGain, now, 0.08);
+                this.engineHumOsc.frequency.setTargetAtTime(targetHumFreq, now, 0.1);
+
+                // Периодический мягкий пинг радара (чаще и чуть выше по тону при приближении к артефакту)
+                if (hasTargets) {
+                    const pingInterval = 1.6 + nearestNormDist * 2.8; // от 1.6с вблизи до 4.4с вдалеке
+                    this.radarTimer += dt;
+                    if (this.radarTimer >= pingInterval) {
+                        this.radarTimer = 0;
+                        this.playRadarPing(1 - nearestNormDist);
+                    }
+                }
+            }
+
+            /**
+             * Мягкий сонарный импульс радара
+             */
+            playRadarPing(proximity) {
+                if (!this.initialized || !this.enabled) return;
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                const baseFreq = 580 + proximity * 260;
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.18, now + 0.35);
+
+                const peak = 0.025 + proximity * 0.04;
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(peak, now + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.8);
+            }
+
+            /**
+             * Минималистичный звуковой отклик интерфейса (клик / наведение)
+             */
+            playUiClick(high = false) {
+                if (!this.initialized || !this.enabled) return;
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(high ? 960 : 720, now);
+                osc.frequency.exponentialRampToValueAtTime(high ? 1280 : 520, now + 0.07);
+
+                gain.gain.setValueAtTime(0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.09);
+            }
+
+            /**
+             * Кристаллический гармонический аккорд при открытии артефакта
+             */
+            playArtifactDiscovery() {
+                if (!this.initialized || !this.enabled) return;
+                const now = this.ctx.currentTime;
+
+                // Небесное арпеджио (C4, G4, B4, D5, F#5, G5)
+                const notes = [261.63, 392.00, 493.88, 587.33, 739.99, 783.99];
+                notes.forEach((freq, i) => {
+                    const start = now + i * 0.075;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+                    osc.frequency.setValueAtTime(freq, start);
+
+                    gain.gain.setValueAtTime(0.0001, start);
+                    gain.gain.linearRampToValueAtTime(0.11, start + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, start + 2.2);
+
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+                    osc.start(start);
+                    osc.stop(start + 2.3);
+                });
+            }
+
+            /**
+             * Включение / выключение всего звука
+             */
+            toggle() {
+                if (!this.initialized) {
+                    this.init();
+                }
+                this.enabled = !this.enabled;
+                if (this.masterGain) {
+                    const now = this.ctx.currentTime;
+                    this.masterGain.gain.setTargetAtTime(this.enabled ? 0.85 : 0.0001, now, 0.1);
+                }
+                if (this.enabled) {
+                    this.playUiClick(true);
+                }
+                return this.enabled;
+            }
+        }
+
+        // ==========================================================================
+        // 3. ОСНОВНАЯ АРХИТЕКТУРА ИГРЫ И СОСТОЯНИЕ МИРА
+        // ==========================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const audio = new SpaceAudioEngine();
+
+        // Параметры космического сектора
+        const WORLD_HALF_SIZE = 4400; // Мир от -4400 до +4400 (8800x8800 ед.)
+        const SCAN_RADIUS = 135;      // Радиус захвата резонанса артефакта
+        const RADAR_MAX_RANGE = 2400; // Дальность углового кругового радара
+
+        // Состояние игры
+        const state = {
+            started: false,
+            paused: false,
+            completedShown: false,
+            width: window.innerWidth,
+            height: window.innerHeight,
+            dpr: Math.min(window.devicePixelRatio || 1, 2),
+            time: 0,
+            camera: {
+                x: 0,
+                y: 0,
+                zoom: 1
+            },
+            ship: {
+                x: 0,
+                y: 0,
+                vx: 0,
+                vy: 0,
+                angle: -Math.PI / 2,
+                targetAngle: -Math.PI / 2,
+                thrust: 0,
+                boosting: false,
+                trail: [],
+                rcsParticles: []
+            },
+            input: {
+                keys: {},
+                pointerActive: false,
+                pointerX: 0,
+                pointerY: 0,
+                touchBoost: false
+            },
+            artifacts: [],
+            discoveredIds: new Set(),
+            scanningArtifact: null,
+            scanProgress: 0,
+            burstParticles: [],
+            stars: [],
+            nebulae: [],
+            dustMotes: []
+        };
+
+        // ==========================================================================
+        // 4. ГЕНЕРАЦИЯ КОСМИЧЕСКОГО ОКРУЖЕНИЯ (ПАРАЛЛАКС, ДЫМКА, АРТЕФАКТЫ)
+        // ==========================================================================
+
+        /**
+         * Инициализация слоёв звёзд, космической дымки и пыли для глубокого параллакса
+         */
+        function initEnvironment() {
+            state.stars = [];
+            state.nebulae = [];
+            state.dustMotes = [];
+
+            // 3 слоя фоновых звёзд с разной глубиной параллакса
+            const starLayers = [
+                { count: 240, parallax: 0.12, sizeMin: 0.6, sizeMax: 1.3, alpha: 0.45 },
+                { count: 160, parallax: 0.28, sizeMin: 1.0, sizeMax: 1.9, alpha: 0.7 },
+                { count: 90,  parallax: 0.52, sizeMin: 1.3, sizeMax: 2.5, alpha: 0.9 }
+            ];
+
+            const starTints = ['#ffffff', '#cceeff', '#e0d4fc', '#ffe8cc', '#b8f2e6'];
+
+            starLayers.forEach(layer => {
+                for (let i = 0; i < layer.count; i++) {
+                    state.stars.push({
+                        x: (Math.random() - 0.5) * 4000,
+                        y: (Math.random() - 0.5) * 4000,
+                        parallax: layer.parallax,
+                        size: layer.sizeMin + Math.random() * (layer.sizeMax - layer.sizeMin),
+                        alpha: layer.alpha * (0.5 + Math.random() * 0.5),
+                        twinkleSpeed: 1 + Math.random() * 3,
+                        twinklePhase: Math.random() * Math.PI * 2,
+                        color: starTints[Math.floor(Math.random() * starTints.length)]
+                    });
+                }
+            });
+
+            // Полупрозрачные облака космической дымки (эффект инди-эмбиент пустоты)
+            const hazeColors = [
+                'rgba(0, 243, 255, 0.045)',
+                'rgba(157, 78, 221, 0.055)',
+                'rgba(18, 42, 86, 0.09)',
+                'rgba(6, 214, 160, 0.035)'
+            ];
+
+            for (let i = 0; i < 18; i++) {
+                state.nebulae.push({
+                    x: (Math.random() - 0.5) * 3600,
+                    y: (Math.random() - 0.5) * 3600,
+                    radius: 340 + Math.random() * 480,
+                    parallax: 0.08 + Math.random() * 0.14,
+                    color: hazeColors[i % hazeColors.length],
+                    driftX: (Math.random() - 0.5) * 6,
+                    driftY: (Math.random() - 0.5) * 6
+                });
+            }
+
+            // Ближний слой космической пыли (параллакс > 1.0 для ощущения объёма)
+            for (let i = 0; i < 65; i++) {
+                state.dustMotes.push({
+                    x: (Math.random() - 0.5) * 2600,
+                    y: (Math.random() - 0.5) * 2600,
+                    parallax: 1.18 + Math.random() * 0.22,
+                    size: 1.2 + Math.random() * 2.2,
+                    alpha: 0.12 + Math.random() * 0.22
+                });
+            }
+        }
+
+        /**
+         * Размещение 10 космических артефактов по сектору
+         * Первый артефакт располагается относительно недалеко для плавного знакомства с механикой
+         */
+        function initArtifacts() {
+            state.artifacts = [];
+            state.discoveredIds.clear();
+            state.scanningArtifact = null;
+            state.scanProgress = 0;
+
+            const placedPositions = [{ x: 0, y: 0 }];
+
+            ARTIFACTS_DATA.forEach((data, index) => {
+                let x = 0;
+                let y = 0;
+
+                if (index === 0) {
+                    // Первый артефакт — в пределах 650–850 единиц от старта
+                    const angle = -Math.PI * 0.28 + (Math.random() - 0.5) * 0.5;
+                    const dist = 680 + Math.random() * 140;
+                    x = Math.cos(angle) * dist;
+                    y = Math.sin(angle) * dist;
+                } else {
+                    // Остальные распределены по всему сектору с гарантированной дистанцией друг от друга
+                    let attempts = 0;
+                    while (attempts < 100) {
+                        const ringMin = 1100 + index * 240;
+                        const ringMax = Math.min(WORLD_HALF_SIZE - 450, 1700 + index * 280);
+                        const dist = ringMin + Math.random() * (ringMax - ringMin);
+                        const angle = (index / ARTIFACTS_DATA.length) * Math.PI * 2 + (Math.random() - 0.5) * 0.75;
+
+                        x = Math.cos(angle) * dist;
+                        y = Math.sin(angle) * dist;
+
+                        const tooClose = placedPositions.some(p => Math.hypot(p.x - x, p.y - y) < 950);
+                        if (!tooClose) break;
+                        attempts++;
+                    }
+                }
+
+                placedPositions.push({ x, y });
+
+                state.artifacts.push({
+                    ...data,
+                    x,
+                    y,
+                    phase: Math.random() * Math.PI * 2,
+                    collected: false
+                });
+            });
+
+            updateHudCounters();
+        }
+
+        // ==========================================================================
+        // 5. ПРОЦЕДУРНАЯ ВЕКТОРНАЯ ОТРИСОВКА КАЖДОГО АРТЕФАКТА
+        // ==========================================================================
+        function drawArtifactGeometry(targetCtx, artifact, time, scale = 1) {
+            targetCtx.save();
+            targetCtx.scale(scale, scale);
+
+            const c = artifact.color;
+            targetCtx.strokeStyle = c;
+            targetCtx.fillStyle = c;
+            targetCtx.shadowColor = c;
+            targetCtx.shadowBlur = 16;
+            targetCtx.lineWidth = 1.6;
+
+            switch (artifact.shape) {
+                case 'pulsar': {
+                    // Вращающееся ядро + два противоположных луча маяка
+                    targetCtx.rotate(time * 2.4);
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, 7, 0, Math.PI * 2);
+                    targetCtx.fill();
+
+                    targetCtx.globalAlpha = 0.45;
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(-36, -4);
+                    targetCtx.lineTo(0, 0);
+                    targetCtx.lineTo(-36, 4);
+                    targetCtx.moveTo(36, -4);
+                    targetCtx.lineTo(0, 0);
+                    targetCtx.lineTo(36, 4);
+                    targetCtx.fill();
+
+                    targetCtx.globalAlpha = 0.85;
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(0, 0, 24, 9, 0.4, 0, Math.PI * 2);
+                    targetCtx.stroke();
+                    break;
+                }
+                case 'void_prism': {
+                    // Вложенные противовращающиеся шестиугольники
+                    for (let i = 0; i < 3; i++) {
+                        targetCtx.save();
+                        targetCtx.rotate(time * (i % 2 === 0 ? 0.6 : -0.9) + i * 0.5);
+                        const r = 10 + i * 8;
+                        targetCtx.globalAlpha = 1 - i * 0.22;
+                        targetCtx.beginPath();
+                        for (let s = 0; s < 6; s++) {
+                            const a = (s / 6) * Math.PI * 2;
+                            const px = Math.cos(a) * r;
+                            const py = Math.sin(a) * r;
+                            if (s === 0) targetCtx.moveTo(px, py);
+                            else targetCtx.lineTo(px, py);
+                        }
+                        targetCtx.closePath();
+                        targetCtx.stroke();
+                        targetCtx.restore();
+                    }
+                    break;
+                }
+                case 'voyager_disc': {
+                    // Золотой диск с концентрическими дорожками и радиальными метками
+                    targetCtx.rotate(time * 0.5);
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, 22, 0, Math.PI * 2);
+                    targetCtx.stroke();
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, 14, 0, Math.PI * 2);
+                    targetCtx.stroke();
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, 4, 0, Math.PI * 2);
+                    targetCtx.fill();
+
+                    for (let i = 0; i < 6; i++) {
+                        const a = (i / 6) * Math.PI * 2;
+                        targetCtx.beginPath();
+                        targetCtx.moveTo(Math.cos(a) * 7, Math.sin(a) * 7);
+                        targetCtx.lineTo(Math.cos(a) * 20, Math.sin(a) * 20);
+                        targetCtx.stroke();
+                    }
+                    break;
+                }
+                case 'magnetar': {
+                    // Ядро + дипольные магнитные петли
+                    targetCtx.rotate(time * 1.1);
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, 7, 0, Math.PI * 2);
+                    targetCtx.fill();
+
+                    for (let side of [-1, 1]) {
+                        targetCtx.beginPath();
+                        targetCtx.ellipse(side * 13, 0, 13, 18, 0, 0, Math.PI * 2);
+                        targetCtx.stroke();
+                        targetCtx.globalAlpha = 0.5;
+                        targetCtx.beginPath();
+                        targetCtx.ellipse(side * 18, 0, 18, 25, 0, 0, Math.PI * 2);
+                        targetCtx.stroke();
+                        targetCtx.globalAlpha = 1;
+                    }
+                    break;
+                }
+                case 'cmb_sphere': {
+                    // Геодезическая сфера реликтового фона
+                    targetCtx.rotate(time * 0.45);
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, 21, 0, Math.PI * 2);
+                    targetCtx.stroke();
+
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(0, 0, 21, 8, 0, 0, Math.PI * 2);
+                    targetCtx.stroke();
+
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(0, 0, 8, 21, 0, 0, Math.PI * 2);
+                    targetCtx.stroke();
+
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, 4 + Math.sin(time * 3) * 1.5, 0, Math.PI * 2);
+                    targetCtx.fill();
+                    break;
+                }
+                case 'rogue_orbit': {
+                    // Одинокая планета с орбитальным кольцом и спутником
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, 10, 0, Math.PI * 2);
+                    targetCtx.stroke();
+
+                    targetCtx.save();
+                    targetCtx.rotate(-0.45);
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(0, 0, 26, 8, 0, 0, Math.PI * 2);
+                    targetCtx.stroke();
+
+                    const satA = time * 1.6;
+                    targetCtx.beginPath();
+                    targetCtx.arc(Math.cos(satA) * 26, Math.sin(satA) * 8, 3, 0, Math.PI * 2);
+                    targetCtx.fill();
+                    targetCtx.restore();
+                    break;
+                }
+                case 'grav_wave': {
+                    // Пульсирующая гравитационная рябь
+                    for (let i = 0; i < 3; i++) {
+                        const p = ((time * 0.8 + i / 3) % 1);
+                        const r = 6 + p * 24;
+                        targetCtx.globalAlpha = 1 - p;
+                        targetCtx.beginPath();
+                        targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+                        targetCtx.stroke();
+                    }
+                    targetCtx.globalAlpha = 1;
+                    targetCtx.rotate(time * 2.2);
+                    targetCtx.beginPath();
+                    targetCtx.arc(-5, 0, 3, 0, Math.PI * 2);
+                    targetCtx.arc(5, 0, 3, 0, Math.PI * 2);
+                    targetCtx.fill();
+                    break;
+                }
+                case 'oort_crystal': {
+                    // Ледяной октаэдр облака Оорта
+                    targetCtx.rotate(time * 0.7);
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(0, -25);
+                    targetCtx.lineTo(16, 0);
+                    targetCtx.lineTo(0, 25);
+                    targetCtx.lineTo(-16, 0);
+                    targetCtx.closePath();
+                    targetCtx.stroke();
+
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(-16, 0);
+                    targetCtx.lineTo(16, 0);
+                    targetCtx.moveTo(0, -25);
+                    targetCtx.lineTo(0, 25);
+                    targetCtx.stroke();
+                    break;
+                }
+                case 'frb_burst': {
+                    // Вспышка быстрого радиосигнала (лучистая звезда)
+                    targetCtx.rotate(time * 0.9);
+                    const rays = 8;
+                    for (let i = 0; i < rays; i++) {
+                        const a = (i / rays) * Math.PI * 2;
+                        const len = (i % 2 === 0 ? 25 : 15) + Math.sin(time * 5 + i) * 3;
+                        targetCtx.beginPath();
+                        targetCtx.moveTo(0, 0);
+                        targetCtx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+                        targetCtx.stroke();
+                    }
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, 5, 0, Math.PI * 2);
+                    targetCtx.fill();
+                    break;
+                }
+                case 'dark_web':
+                default: {
+                    // Узел космической паутины
+                    targetCtx.rotate(time * 0.5);
+                    const nodes = [
+                        { x: 0, y: 0 },
+                        { x: -18, y: -14 },
+                        { x: 20, y: -10 },
+                        { x: 14, y: 19 },
+                        { x: -16, y: 16 },
+                        { x: 0, y: -23 }
+                    ];
+                    targetCtx.globalAlpha = 0.65;
+                    for (let i = 0; i < nodes.length; i++) {
+                        for (let j = i + 1; j < nodes.length; j++) {
+                            targetCtx.beginPath();
+                            targetCtx.moveTo(nodes[i].x, nodes[i].y);
+                            targetCtx.lineTo(nodes[j].x, nodes[j].y);
+                            targetCtx.stroke();
+                        }
+                    }
+                    targetCtx.globalAlpha = 1;
+                    nodes.forEach(n => {
+                        targetCtx.beginPath();
+                        targetCtx.arc(n.x, n.y, 2.8, 0, Math.PI * 2);
+                        targetCtx.fill();
+                    });
+                    break;
+                }
+            }
+
+            targetCtx.restore();
+        }
+
+        // ==========================================================================
+        // 6. ФИЗИКА ПОЛЁТА, СКАНИРОВАНИЕ АРТЕФАКТОВ И УПРАВЛЕНИЕ
+        // ==========================================================================
+        function updateSimulation(dt) {
+            state.time += dt;
+
+            if (!state.started || state.paused) {
+                // В фоновом режиме до старта корабль плавно дрейфует в пустоте
+                if (!state.started) {
+                    state.camera.x = Math.cos(state.time * 0.12) * 140;
+                    state.camera.y = Math.sin(state.time * 0.12) * 140;
+                }
+                audio.update(dt, 0, false, 1, false);
+                return;
+            }
+
+            const ship = state.ship;
+            const keys = state.input.keys;
+
+            // Определяем вектор тяги от клавиатуры (поддержка латинской и русской раскладок через e.code)
+            let inputX = 0;
+            let inputY = 0;
+
+            if (keys['KeyW'] || keys['ArrowUp']) inputY -= 1;
+            if (keys['KeyS'] || keys['ArrowDown']) inputY += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) inputX -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) inputX += 1;
+
+            const isBoosting = Boolean(keys['ShiftLeft'] || keys['ShiftRight'] || state.input.touchBoost);
+            ship.boosting = isBoosting;
+
+            // Если зажата мышь или палец на экране — направляем корабль к указателю
+            if (state.input.pointerActive && inputX === 0 && inputY === 0) {
+                const worldPointerX = state.camera.x + (state.input.pointerX - state.width / 2) / state.camera.zoom;
+                const worldPointerY = state.camera.y + (state.input.pointerY - state.height / 2) / state.camera.zoom;
+                const dx = worldPointerX - ship.x;
+                const dy = worldPointerY - ship.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > 18) {
+                    inputX = dx / dist;
+                    inputY = dy / dist;
+                }
+            }
+
+            const inputMag = Math.hypot(inputX, inputY);
+            if (inputMag > 0) {
+                const nx = inputX / inputMag;
+                const ny = inputY / inputMag;
+                ship.targetAngle = Math.atan2(ny, nx);
+
+                // Плавный разворот носа корабля по направлению вектора тяги
+                let angleDiff = ship.targetAngle - ship.angle;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+                ship.angle += angleDiff * Math.min(1, dt * 8.5);
+
+                const accel = isBoosting ? 640 : 340;
+                ship.vx += nx * accel * dt;
+                ship.vy += ny * accel * dt;
+                ship.thrust = Math.min(1, ship.thrust + dt * 6);
+            } else {
+                ship.thrust = Math.max(0, ship.thrust - dt * 4);
+            }
+
+            // Мягкое сопротивление среды и ограничение максимальной скорости
+            const drag = Math.pow(0.42, dt);
+            ship.vx *= drag;
+            ship.vy *= drag;
+
+            const maxSpeed = isBoosting ? 660 : 390;
+            const currentSpeed = Math.hypot(ship.vx, ship.vy);
+            if (currentSpeed > maxSpeed) {
+                ship.vx = (ship.vx / currentSpeed) * maxSpeed;
+                ship.vy = (ship.vy / currentSpeed) * maxSpeed;
+            }
+
+            ship.x += ship.vx * dt;
+            ship.y += ship.vy * dt;
+
+            // Мягкое магнитное удержание на границе сектора
+            const boundaryLimit = WORLD_HALF_SIZE - 150;
+            if (Math.abs(ship.x) > boundaryLimit) {
+                const overflow = Math.abs(ship.x) - boundaryLimit;
+                ship.vx -= Math.sign(ship.x) * overflow * 2.5 * dt;
+            }
+            if (Math.abs(ship.y) > boundaryLimit) {
+                const overflow = Math.abs(ship.y) - boundaryLimit;
+                ship.vy -= Math.sign(ship.y) * overflow * 2.5 * dt;
+            }
+
+            // Обновление шлейфа корабля
+            ship.trail.push({
+                x: ship.x - Math.cos(ship.angle) * 14,
+                y: ship.y - Math.sin(ship.angle) * 14,
+                life: 1.0,
+                boost: isBoosting
+            });
+            if (ship.trail.length > 48) {
+                ship.trail.shift();
+            }
+            ship.trail.forEach(pt => {
+                pt.life -= dt * 1.45;
+            });
+            ship.trail = ship.trail.filter(pt => pt.life > 0);
+
+            // Генерация реактивных частиц двигателя
+            if (ship.thrust > 0.1) {
+                const emitCount = isBoosting ? 3 : 1;
+                for (let i = 0; i < emitCount; i++) {
+                    const spread = (Math.random() - 0.5) * 0.45;
+                    const exhaustAngle = ship.angle + Math.PI + spread;
+                    const exhaustSpeed = (isBoosting ? 220 : 120) + Math.random() * 70;
+                    ship.rcsParticles.push({
+                        x: ship.x - Math.cos(ship.angle) * 16,
+                        y: ship.y - Math.sin(ship.angle) * 16,
+                        vx: ship.vx * 0.25 + Math.cos(exhaustAngle) * exhaustSpeed,
+                        vy: ship.vy * 0.25 + Math.sin(exhaustAngle) * exhaustSpeed,
+                        life: 1.0,
+                        size: isBoosting ? 2.6 : 1.8,
+                        color: isBoosting ? '#9d4edd' : '#00f3ff'
+                    });
+                }
+            }
+
+            ship.rcsParticles.forEach(p => {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt * 2.4;
+            });
+            ship.rcsParticles = ship.rcsParticles.filter(p => p.life > 0);
+
+            // Вспышки частиц при обнаружении артефакта
+            state.burstParticles.forEach(p => {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                p.life -= dt * 0.95;
+            });
+            state.burstParticles = state.burstParticles.filter(p => p.life > 0);
+
+            // Плавное следование камеры с лёгким упреждением по вектору скорости и отдалением при форсаже
+            const targetZoom = isBoosting ? 0.91 : 1.0;
+            state.camera.zoom += (targetZoom - state.camera.zoom) * Math.min(1, dt * 3.2);
+            const lookAheadX = ship.x + ship.vx * 0.24;
+            const lookAheadY = ship.y + ship.vy * 0.24;
+            state.camera.x += (lookAheadX - state.camera.x) * Math.min(1, dt * 5.5);
+            state.camera.y += (lookAheadY - state.camera.y) * Math.min(1, dt * 5.5);
+
+            // Проверка близости к ненайденным артефактам и сканирование резонанса
+            let nearestArtifact = null;
+            let nearestDist = Infinity;
+
+            state.artifacts.forEach(art => {
+                if (art.collected) return;
+                const d = Math.hypot(art.x - ship.x, art.y - ship.y);
+                if (d < nearestDist) {
+                    nearestDist = d;
+                    nearestArtifact = art;
+                }
+            });
+
+            if (nearestArtifact && nearestDist <= SCAN_RADIUS) {
+                state.scanningArtifact = nearestArtifact;
+                // Если корабль подлетел совсем близко к центру — сканируем быстрее
+                const speedFactor = nearestDist < 48 ? 2.4 : 1.35;
+                state.scanProgress += dt * speedFactor;
+                showToast(`РЕЗОНАНС ОБНАРУЖЕН // СКАНИРОВАНИЕ ${Math.min(100, Math.round(state.scanProgress * 100))}%`);
+
+                if (state.scanProgress >= 1.0) {
+                    collectArtifact(nearestArtifact);
+                }
+            } else {
+                if (state.scanningArtifact) {
+                    hideToast();
+                }
+                state.scanningArtifact = null;
+                state.scanProgress = Math.max(0, state.scanProgress - dt * 1.5);
+            }
+
+            // Обновление звука и телеметрии HUD
+            const normDist = nearestArtifact ? Math.min(1, nearestDist / 2600) : 1;
+            audio.update(dt, ship.thrust, isBoosting, normDist, Boolean(nearestArtifact));
+            updateTelemetry(ship.x, ship.y, currentSpeed);
+        }
+
+        /**
+         * Сбор артефакта: вспышка частиц, звуковой аккорд и показ информационной справки
+         */
+        function collectArtifact(artifact) {
+            artifact.collected = true;
+            state.discoveredIds.add(artifact.id);
+            state.scanningArtifact = null;
+            state.scanProgress = 0;
+            hideToast();
+
+            // Создаём волну неоновых частиц
+            for (let i = 0; i < 42; i++) {
+                const a = (i / 42) * Math.PI * 2 + Math.random() * 0.2;
+                const spd = 60 + Math.random() * 210;
+                state.burstParticles.push({
+                    x: artifact.x,
+                    y: artifact.y,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    life: 1.0,
+                    size: 2 + Math.random() * 2.5,
+                    color: artifact.color
+                });
+            }
+
+            audio.playArtifactDiscovery();
+            updateHudCounters();
+            openArtifactFactModal(artifact);
+        }
+
+        // ==========================================================================
+        // 7. ОТРИСОВКА КАДРА (ПАРАЛЛАКС, КОСМОС, КОРАБЛЬ, РАДАРЫ)
+        // ==========================================================================
+        function render() {
+            const w = state.width;
+            const h = state.height;
+
+            ctx.save();
+            ctx.scale(state.dpr, state.dpr);
+
+            // 1. Глубокий градиент пустоты
+            const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
+            bgGrad.addColorStop(0, '#090f20');
+            bgGrad.addColorStop(0.55, '#050812');
+            bgGrad.addColorStop(1, '#020409');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // 2. Полупрозрачная космическая дымка / туманности (дальний параллакс)
+            ctx.globalCompositeOperation = 'lighter';
+            state.nebulae.forEach(neb => {
+                const wrapSpan = 3600;
+                const rawX = neb.x + state.time * neb.driftX - state.camera.x * neb.parallax;
+                const rawY = neb.y + state.time * neb.driftY - state.camera.y * neb.parallax;
+                const sx = ((rawX % wrapSpan) + wrapSpan) % wrapSpan - wrapSpan * 0.5 + w * 0.5;
+                const sy = ((rawY % wrapSpan) + wrapSpan) % wrapSpan - wrapSpan * 0.5 + h * 0.5;
+
+                const grad = ctx.createRadialGradient(sx, sy, 10, sx, sy, neb.radius);
+                grad.addColorStop(0, neb.color);
+                grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(sx, sy, neb.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalCompositeOperation = 'source-over';
+
+            // 3. Многослойное звёздное небо с параллаксом и мерцанием
+            state.stars.forEach(star => {
+                const span = 3200;
+                const rawX = star.x - state.camera.x * star.parallax;
+                const rawY = star.y - state.camera.y * star.parallax;
+                const sx = ((rawX % span) + span) % span - span * 0.5 + w * 0.5;
+                const sy = ((rawY % span) + span) % span - span * 0.5 + h * 0.5;
+
+                if (sx < -10 || sx > w + 10 || sy < -10 || sy > h + 10) return;
+
+                const twinkle = 0.65 + 0.35 * Math.sin(state.time * star.twinkleSpeed + star.twinklePhase);
+                ctx.globalAlpha = star.alpha * twinkle;
+                ctx.fillStyle = star.color;
+                ctx.beginPath();
+                ctx.arc(sx, sy, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // 4. Мировое пространство (камера + зум)
+            ctx.save();
+            ctx.translate(w * 0.5, h * 0.5);
+            ctx.scale(state.camera.zoom, state.camera.zoom);
+            ctx.translate(-state.camera.x, -state.camera.y);
+
+            // Тонкая координатная сетка сектора для ощущения масштаба движения
+            drawWorldGrid();
+
+            // Космические артефакты
+            state.artifacts.forEach(art => {
+                if (art.collected) return;
+                drawWorldArtifact(art);
+            });
+
+            // Вспышки частиц при находках
+            ctx.globalCompositeOperation = 'lighter';
+            state.burstParticles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+
+            // Корабль, освещение, шлейф и орбитальный указатель ближайшего артефакта
+            if (state.started) {
+                drawShipAndDiegeticRadar();
+            }
+
+            ctx.restore();
+
+            // 5. Ближний слой космической пыли (передний параллакс для глубины)
+            state.dustMotes.forEach(mote => {
+                const span = 2200;
+                const rawX = mote.x - state.camera.x * mote.parallax;
+                const rawY = mote.y - state.camera.y * mote.parallax;
+                const sx = ((rawX % span) + span) % span - span * 0.5 + w * 0.5;
+                const sy = ((rawY % span) + span) % span - span * 0.5 + h * 0.5;
+
+                if (sx < -10 || sx > w + 10 || sy < -10 || sy > h + 10) return;
+
+                ctx.globalAlpha = mote.alpha;
+                ctx.fillStyle = '#a8dadc';
+                ctx.beginPath();
+                ctx.arc(sx, sy, mote.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // 6. Угловой векторный радар (в правом нижнем углу)
+            if (state.started) {
+                drawCornerRadar(w, h);
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * Отрисовка деликатной координатной сетки и периметра сектора
+         */
+        function drawWorldGrid() {
+            const gridStep = 450;
+            const viewHalfW = (state.width / state.camera.zoom) * 0.6;
+            const viewHalfH = (state.height / state.camera.zoom) * 0.6;
+
+            const startX = Math.floor((state.camera.x - viewHalfW) / gridStep) * gridStep;
+            const endX = Math.ceil((state.camera.x + viewHalfW) / gridStep) * gridStep;
+            const startY = Math.floor((state.camera.y - viewHalfH) / gridStep) * gridStep;
+            const endY = Math.ceil((state.camera.y + viewHalfH) / gridStep) * gridStep;
+
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.045)';
+            ctx.lineWidth = 1;
+
+            for (let gx = startX; gx <= endX; gx += gridStep) {
+                if (Math.abs(gx) > WORLD_HALF_SIZE) continue;
+                ctx.beginPath();
+                ctx.moveTo(gx, Math.max(-WORLD_HALF_SIZE, startY));
+                ctx.lineTo(gx, Math.min(WORLD_HALF_SIZE, endY));
+                ctx.stroke();
+            }
+
+            for (let gy = startY; gy <= endY; gy += gridStep) {
+                if (Math.abs(gy) > WORLD_HALF_SIZE) continue;
+                ctx.beginPath();
+                ctx.moveTo(Math.max(-WORLD_HALF_SIZE, startX), gy);
+                ctx.lineTo(Math.min(WORLD_HALF_SIZE, endX), gy);
+                ctx.stroke();
+            }
+
+            // Граница сектора
+            ctx.strokeStyle = 'rgba(255, 77, 109, 0.25)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([14, 14]);
+            ctx.strokeRect(-WORLD_HALF_SIZE, -WORLD_HALF_SIZE, WORLD_HALF_SIZE * 2, WORLD_HALF_SIZE * 2);
+            ctx.setLineDash([]);
+        }
+
+        /**
+         * Отрисовка отдельного артефакта в космосе с ореолом освещения и кольцом резонанса
+         */
+        function drawWorldArtifact(art) {
+            const distToCamera = Math.hypot(art.x - state.camera.x, art.y - state.camera.y);
+            if (distToCamera > Math.max(state.width, state.height)) return;
+
+            ctx.save();
+            ctx.translate(art.x, art.y);
+
+            // Мягкое радиальное свечение артефакта в тумане
+            ctx.globalCompositeOperation = 'lighter';
+            const auraRadius = 110 + Math.sin(state.time * 2 + art.phase) * 14;
+            const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, auraRadius);
+            aura.addColorStop(0, art.color + '38');
+            aura.addColorStop(0.5, art.color + '12');
+            aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalCompositeOperation = 'source-over';
+
+            // Внешнее пунктирное кольцо зоны резонанса
+            ctx.strokeStyle = art.color + '35';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([6, 8]);
+            ctx.beginPath();
+            ctx.arc(0, 0, SCAN_RADIUS, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Если идёт сканирование этого артефакта — рисуем дугу прогресса и луч захвата
+            if (state.scanningArtifact && state.scanningArtifact.id === art.id) {
+                ctx.strokeStyle = art.color;
+                ctx.lineWidth = 3;
+                ctx.shadowColor = art.color;
+                ctx.shadowBlur = 14;
+                ctx.beginPath();
+                ctx.arc(0, 0, SCAN_RADIUS, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * state.scanProgress);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                // Резонансный луч между артефактом и кораблём
+                ctx.strokeStyle = art.color + '88';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(state.ship.x - art.x, state.ship.y - art.y);
+                ctx.stroke();
+            }
+
+            // Процедурная векторная геометрия артефакта
+            drawArtifactGeometry(ctx, art, state.time + art.phase, 1.0);
+
+            ctx.restore();
+        }
+
+        /**
+         * Отрисовка космического корабля, освещения, плавного шлейфа и орбитального индикатора радара
+         */
+        function drawShipAndDiegeticRadar() {
+            const ship = state.ship;
+
+            // 1. Глубокое освещение вокруг корабля
+            ctx.globalCompositeOperation = 'lighter';
+            const shipGlow = ctx.createRadialGradient(ship.x, ship.y, 4, ship.x, ship.y, ship.boosting ? 170 : 125);
+            shipGlow.addColorStop(0, ship.boosting ? 'rgba(157, 78, 221, 0.24)' : 'rgba(0, 243, 255, 0.18)');
+            shipGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = shipGlow;
+            ctx.beginPath();
+            ctx.arc(ship.x, ship.y, ship.boosting ? 170 : 125, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 2. Плавный неоновый шлейф (лента)
+            if (ship.trail.length > 2) {
+                for (let i = 1; i < ship.trail.length; i++) {
+                    const p0 = ship.trail[i - 1];
+                    const p1 = ship.trail[i];
+                    const ratio = i / ship.trail.length;
+
+                    ctx.strokeStyle = p1.boost
+                        ? `rgba(157, 78, 221, ${ratio * 0.55})`
+                        : `rgba(0, 243, 255, ${ratio * 0.45})`;
+                    ctx.lineWidth = ratio * (p1.boost ? 6.5 : 4.2);
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.lineTo(p1.x, p1.y);
+                    ctx.stroke();
+                }
+            }
+
+            // 3. Частицы реактивной струи
+            ship.rcsParticles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+
+            // 4. Орбитальный диегетический указатель направления на ближайший артефакт
+            let nearest = null;
+            let nearestDist = Infinity;
+            state.artifacts.forEach(art => {
+                if (art.collected) return;
+                const d = Math.hypot(art.x - ship.x, art.y - ship.y);
+                if (d < nearestDist) {
+                    nearestDist = d;
+                    nearest = art;
+                }
+            });
+
+            if (nearest && nearestDist > 75) {
+                const angleToTarget = Math.atan2(nearest.y - ship.y, nearest.x - ship.x);
+                const orbitRadius = 56;
+                const pulse = 0.7 + 0.3 * Math.sin(state.time * (nearestDist < 700 ? 7 : 3));
+
+                ctx.save();
+                ctx.translate(ship.x, ship.y);
+
+                // Тонкое орбитальное кольцо вокруг корабля
+                ctx.strokeStyle = 'rgba(0, 243, 255, 0.14)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(0, 0, orbitRadius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Светящаяся дуга-пеленг в сторону артефакта
+                ctx.strokeStyle = nearest.color;
+                ctx.globalAlpha = pulse;
+                ctx.lineWidth = 2.4;
+                ctx.shadowColor = nearest.color;
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.arc(0, 0, orbitRadius, angleToTarget - 0.32, angleToTarget + 0.32);
+                ctx.stroke();
+
+                // Указательный шеврон на орбите
+                const tipX = Math.cos(angleToTarget) * (orbitRadius + 8);
+                const tipY = Math.sin(angleToTarget) * (orbitRadius + 8);
+                ctx.fillStyle = nearest.color;
+                ctx.beginPath();
+                ctx.moveTo(tipX, tipY);
+                ctx.lineTo(
+                    Math.cos(angleToTarget - 0.16) * (orbitRadius + 1),
+                    Math.sin(angleToTarget - 0.16) * (orbitRadius + 1)
+                );
+                ctx.lineTo(
+                    Math.cos(angleToTarget + 0.16) * (orbitRadius + 1),
+                    Math.sin(angleToTarget + 0.16) * (orbitRadius + 1)
+                );
+                ctx.closePath();
+                ctx.fill();
+
+                // Дистанция до ближайшего сигнала в астрономических единицах (а.е.)
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = 0.85;
+                ctx.font = '500 10px "JetBrains Mono", monospace';
+                ctx.fillStyle = nearest.color;
+                ctx.textAlign = 'center';
+                const auDist = (nearestDist / 100).toFixed(1);
+                ctx.fillText(`${auDist} а.е.`, 0, orbitRadius + 22);
+
+                ctx.restore();
+            }
+
+            // 5. Векторный силуэт космического корабля
+            ctx.save();
+            ctx.translate(ship.x, ship.y);
+            ctx.rotate(ship.angle);
+
+            // Факел маршевого двигателя
+            if (ship.thrust > 0.05) {
+                const flameLen = (ship.boosting ? 34 : 20) * ship.thrust + Math.random() * 6;
+                const flameGrad = ctx.createLinearGradient(-12, 0, -12 - flameLen, 0);
+                flameGrad.addColorStop(0, '#ffffff');
+                flameGrad.addColorStop(0.35, ship.boosting ? '#9d4edd' : '#00f3ff');
+                flameGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+
+                ctx.fillStyle = flameGrad;
+                ctx.beginPath();
+                ctx.moveTo(-12, -4.5);
+                ctx.lineTo(-12 - flameLen, 0);
+                ctx.lineTo(-12, 4.5);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Неоновый корпус корабля (минималистичный дельта-челнок)
+            ctx.shadowColor = ship.boosting ? '#9d4edd' : '#00f3ff';
+            ctx.shadowBlur = 14;
+            ctx.strokeStyle = '#ffffff';
+            ctx.fillStyle = '#071122';
+            ctx.lineWidth = 1.8;
+
+            ctx.beginPath();
+            ctx.moveTo(20, 0);
+            ctx.lineTo(-14, -12);
+            ctx.lineTo(-9, 0);
+            ctx.lineTo(-14, 12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Внутренний неоновый контур и кабина
+            ctx.strokeStyle = ship.boosting ? '#c77dff' : '#00f3ff';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(11, 0);
+            ctx.lineTo(-6, -5);
+            ctx.lineTo(-4, 0);
+            ctx.lineTo(-6, 5);
+            ctx.closePath();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        /**
+         * Отрисовка кругового векторного радара в правом нижнем углу экрана
+         */
+        function drawCornerRadar(w, h) {
+            const isMobile = w < 640;
+            const radius = isMobile ? 54 : 68;
+            const margin = isMobile ? 14 : 22;
+            const cx = w - radius - margin;
+            const cy = h - radius - margin;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            // Полупрозрачная подложка радара
+            ctx.fillStyle = 'rgba(5, 10, 22, 0.76)';
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.32)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Концентрические кольца дальности
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.12)';
+            ctx.lineWidth = 1;
+            [0.35, 0.7].forEach(f => {
+                ctx.beginPath();
+                ctx.arc(0, 0, radius * f, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+
+            // Перекрестие
+            ctx.beginPath();
+            ctx.moveTo(-radius, 0);
+            ctx.lineTo(radius, 0);
+            ctx.moveTo(0, -radius);
+            ctx.lineTo(0, radius);
+            ctx.stroke();
+
+            // Вращающийся сканирующий луч радара
+            const sweepAngle = (state.time * 1.8) % (Math.PI * 2);
+            ctx.save();
+            ctx.rotate(sweepAngle);
+            const sweepGrad = ctx.createLinearGradient(0, 0, radius, 0);
+            sweepGrad.addColorStop(0, 'rgba(0, 243, 255, 0.25)');
+            sweepGrad.addColorStop(1, 'rgba(0, 243, 255, 0.02)');
+            ctx.fillStyle = sweepGrad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, radius - 1, -0.35, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Отображение артефактов на радаре
+            let nearest = null;
+            let nearestDist = Infinity;
+
+            state.artifacts.forEach(art => {
+                if (art.collected) return;
+                const dx = art.x - state.ship.x;
+                const dy = art.y - state.ship.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < nearestDist) {
+                    nearestDist = dist;
+                    nearest = art;
+                }
+
+                // Если в пределах радиуса радара — ставим светящуюся точку внутри круга
+                if (dist <= RADAR_MAX_RANGE) {
+                    const rx = (dx / RADAR_MAX_RANGE) * (radius - 8);
+                    const ry = (dy / RADAR_MAX_RANGE) * (radius - 8);
+                    const blink = 0.65 + 0.35 * Math.sin(state.time * 5 + art.id);
+
+                    ctx.fillStyle = art.color;
+                    ctx.shadowColor = art.color;
+                    ctx.shadowBlur = 8;
+                    ctx.globalAlpha = blink;
+                    ctx.beginPath();
+                    ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.globalAlpha = 1;
+                }
+            });
+
+            // Если ближайший артефакт за пределами круга радара — маркер на внешнем ободе
+            if (nearest && nearestDist > RADAR_MAX_RANGE) {
+                const a = Math.atan2(nearest.y - state.ship.y, nearest.x - state.ship.x);
+                const mx = Math.cos(a) * (radius - 3);
+                const my = Math.sin(a) * (radius - 3);
+
+                ctx.fillStyle = nearest.color;
+                ctx.shadowColor = nearest.color;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(mx, my, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            // Метка корабля в центре радара
+            ctx.save();
+            ctx.rotate(state.ship.angle);
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(5, 0);
+            ctx.lineTo(-4, -3);
+            ctx.lineTo(-2.5, 0);
+            ctx.lineTo(-4, 3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Подпись радара
+            ctx.font = '500 9px "JetBrains Mono", monospace';
+            ctx.fillStyle = 'rgba(140, 163, 184, 0.8)';
+            ctx.textAlign = 'center';
+            ctx.fillText('РАДАР', 0, -radius - 6);
+
+            ctx.restore();
+        }
+
+        // ==========================================================================
+        // 8. УПРАВЛЕНИЕ ИНТЕРФЕЙСОМ, МОДАЛЬНЫМИ ОКНАМИ И ЖУРНАЛОМ
+        // ==========================================================================
+        const hudEl = document.getElementById('hud');
+        const startOverlay = document.getElementById('startOverlay');
+        const factOverlay = document.getElementById('factOverlay');
+        const codexOverlay = document.getElementById('codexOverlay');
+        const completeOverlay = document.getElementById('completeOverlay');
+        const toastBanner = document.getElementById('toastBanner');
+
+        function showToast(text) {
+            toastBanner.textContent = text;
+            toastBanner.classList.add('show');
+        }
+
+        function hideToast() {
+            toastBanner.classList.remove('show');
+        }
+
+        function updateTelemetry(x, y, speed) {
+            const sx = (x / 100).toFixed(1);
+            const sy = (-y / 100).toFixed(1);
+            document.getElementById('sectorCoord').textContent = `${sx} : ${sy}`;
+            document.getElementById('speedReadout').textContent = `${(speed / 12).toFixed(1)} км/с`;
+        }
+
+        /**
+         * Обновление счётчика артефактов и цветных индикаторов в верхнем левом углу
+         */
+        function updateHudCounters() {
+            const count = state.discoveredIds.size;
+            const total = ARTIFACTS_DATA.length;
+            document.getElementById('artifactCountText').textContent = `${count} / ${total}`;
+
+            const pipsContainer = document.getElementById('artifactPips');
+            pipsContainer.innerHTML = '';
+
+            ARTIFACTS_DATA.forEach(art => {
+                const pip = document.createElement('div');
+                pip.className = 'pip' + (state.discoveredIds.has(art.id) ? ' found' : '');
+                if (state.discoveredIds.has(art.id)) {
+                    pip.style.backgroundColor = art.color;
+                    pip.style.boxShadow = `0 0 10px ${art.color}`;
+                }
+                pip.title = state.discoveredIds.has(art.id) ? art.name : 'Неизвестный сигнал';
+                pipsContainer.appendChild(pip);
+            });
+        }
+
+        /**
+         * Открытие карточки информационной справки при обнаружении или из журнала
+         */
+        function openArtifactFactModal(artifact, fromCodex = false) {
+            state.paused = true;
+            state.input.pointerActive = false;
+
+            document.getElementById('factCode').textContent = artifact.code;
+            document.getElementById('factCode').style.color = artifact.color;
+            document.getElementById('factTitle').textContent = artifact.name;
+            document.getElementById('factScientificText').textContent = artifact.fact;
+            document.getElementById('factLoreText').textContent = artifact.lore;
+
+            const sectionBox = document.getElementById('factSectionBox');
+            sectionBox.style.borderLeftColor = artifact.color;
+
+            const closeBtn = document.getElementById('closeFactBtn');
+            closeBtn.textContent = fromCodex ? 'ВЕРНУТЬСЯ В ЖУРНАЛ' : 'ПРОДОЛЖИТЬ ПУТЕШЕСТВИЕ';
+            closeBtn.dataset.fromCodex = fromCodex ? '1' : '0';
+
+            // Отрисовка миниатюры артефакта в окне справки
+            const prevCanvas = document.getElementById('artifactPreviewCanvas');
+            const pCtx = prevCanvas.getContext('2d');
+            pCtx.clearRect(0, 0, 64, 64);
+            pCtx.save();
+            pCtx.translate(32, 32);
+            drawArtifactGeometry(pCtx, artifact, 0.6, 0.95);
+            pCtx.restore();
+
+            factOverlay.classList.add('active');
+        }
+
+        /**
+         * Заполнение и открытие бортового журнала (архива)
+         */
+        function openCodexModal() {
+            audio.playUiClick(true);
+            state.paused = true;
+            state.input.pointerActive = false;
+
+            const listEl = document.getElementById('codexList');
+            listEl.innerHTML = '';
+
+            ARTIFACTS_DATA.forEach(art => {
+                const unlocked = state.discoveredIds.has(art.id);
+                const item = document.createElement('div');
+                item.className = 'codex-item ' + (unlocked ? 'unlocked' : 'locked');
+                if (unlocked) {
+                    item.style.borderColor = art.color + '44';
+                }
+
+                item.innerHTML = `
+                    <div class="codex-item-top">
+                        <span class="codex-item-name" style="color: ${unlocked ? art.color : '#8ca3b8'}">
+                            ${unlocked ? art.name : 'СИГНАЛ НЕ РАСШИФРОВАН'}
+                        </span>
+                        <span class="codex-item-status" style="color: ${unlocked ? '#06d6a0' : '#8ca3b8'}">
+                            ${unlocked ? 'ИЗУЧЕНО' : 'В ПОИСКЕ'}
+                        </span>
+                    </div>
+                    <div class="codex-item-desc">
+                        ${unlocked ? art.fact.slice(0, 135) + '...' : 'Следуйте за пеленгом радара в глубинах сектора, чтобы обнаружить этот объект.'}
+                    </div>
+                `;
+
+                if (unlocked) {
+                    item.addEventListener('click', () => {
+                        audio.playUiClick();
+                        codexOverlay.classList.remove('active');
+                        openArtifactFactModal(art, true);
+                    });
+                }
+
+                listEl.appendChild(item);
+            });
+
+            codexOverlay.classList.add('active');
+        }
+
+        // ==========================================================================
+        // 9. СОБЫТИЯ ВВОДА И КНОПОК
+        // ==========================================================================
+        function bindEvents() {
+            // Кнопка старта игры
+            document.getElementById('startGameBtn').addEventListener('click', () => {
+                audio.init();
+                audio.playUiClick(true);
+                startOverlay.classList.remove('active');
+                hudEl.classList.add('visible');
+                state.started = true;
+                state.paused = false;
+            });
+
+            // Закрытие карточки информационной справки
+            document.getElementById('closeFactBtn').addEventListener('click', (e) => {
+                audio.playUiClick();
+                factOverlay.classList.remove('active');
+
+                if (e.currentTarget.dataset.fromCodex === '1') {
+                    openCodexModal();
+                    return;
+                }
+
+                // Проверка, собраны ли все 10 артефактов
+                if (state.discoveredIds.size === ARTIFACTS_DATA.length && !state.completedShown) {
+                    state.completedShown = true;
+                    completeOverlay.classList.add('active');
+                } else {
+                    state.paused = false;
+                }
+            });
+
+            // Кнопка открытия бортового журнала
+            document.getElementById('openCodexBtn').addEventListener('click', () => {
+                if (!state.started) return;
+                openCodexModal();
+            });
+
+            // Закрытие бортового журнала
+            document.getElementById('closeCodexBtn').addEventListener('click', () => {
+                audio.playUiClick();
+                codexOverlay.classList.remove('active');
+                state.paused = false;
+            });
+
+            // Кнопки финального экрана (10/10)
+            document.getElementById('freeFlightBtn').addEventListener('click', () => {
+                audio.playUiClick(true);
+                completeOverlay.classList.remove('active');
+                state.paused = false;
+            });
+
+            document.getElementById('completeCodexBtn').addEventListener('click', () => {
+                completeOverlay.classList.remove('active');
+                openCodexModal();
+            });
+
+            document.getElementById('restartExpeditionBtn').addEventListener('click', () => {
+                audio.playUiClick(true);
+                completeOverlay.classList.remove('active');
+                resetExpedition();
+            });
+
+            // Переключатель звука
+            const audioBtn = document.getElementById('audioToggleBtn');
+            audioBtn.addEventListener('click', () => {
+                const isOn = audio.toggle();
+                document.getElementById('audioToggleLabel').textContent = isOn ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ';
+                document.getElementById('soundIconOn').style.display = isOn ? 'block' : 'none';
+                document.getElementById('soundIconOff').style.display = isOn ? 'none' : 'block';
+                audioBtn.classList.toggle('active', isOn);
+                audioBtn.classList.toggle('muted', !isOn);
+            });
+
+            // Клавиатура
+            window.addEventListener('keydown', (e) => {
+                state.input.keys[e.code] = true;
+
+                // Быстрое закрытие модальных окон клавишей Escape или Space
+                if (e.code === 'Escape' || e.code === 'Space') {
+                    if (factOverlay.classList.contains('active')) {
+                        e.preventDefault();
+                        document.getElementById('closeFactBtn').click();
+                    } else if (codexOverlay.classList.contains('active')) {
+                        e.preventDefault();
+                        document.getElementById('closeCodexBtn').click();
+                    }
+                } else if (e.code === 'KeyJ' && state.started && !factOverlay.classList.contains('active')) {
+                    if (codexOverlay.classList.contains('active')) {
+                        document.getElementById('closeCodexBtn').click();
+                    } else {
+                        openCodexModal();
+                    }
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                state.input.keys[e.code] = false;
+            });
+
+            // Управление мышью по холсту
+            canvas.addEventListener('mousedown', (e) => {
+                if (!state.started || state.paused) return;
+                state.input.pointerActive = true;
+                state.input.pointerX = e.clientX;
+                state.input.pointerY = e.clientY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!state.input.pointerActive) return;
+                state.input.pointerX = e.clientX;
+                state.input.pointerY = e.clientY;
+            });
+
+            window.addEventListener('mouseup', () => {
+                state.input.pointerActive = false;
+            });
+
+            // Сенсорное управление (Touch) для смартфонов и планшетов
+            canvas.addEventListener('touchstart', (e) => {
+                if (!state.started || state.paused) return;
+                if (e.touches.length > 0) {
+                    state.input.pointerActive = true;
+                    state.input.pointerX = e.touches[0].clientX;
+                    state.input.pointerY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (!state.input.pointerActive || e.touches.length === 0) return;
+                state.input.pointerX = e.touches[0].clientX;
+                state.input.pointerY = e.touches[0].clientY;
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                state.input.pointerActive = false;
+            });
+
+            // Кнопка форсажа на экране
+            const boostBtn = document.getElementById('touchBoostBtn');
+            const setBoost = (val) => {
+                state.input.touchBoost = val;
+                boostBtn.classList.toggle('boosting', val);
+            };
+            boostBtn.addEventListener('mousedown', () => setBoost(true));
+            boostBtn.addEventListener('mouseup', () => setBoost(false));
+            boostBtn.addEventListener('mouseleave', () => setBoost(false));
+            boostBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                setBoost(true);
+            }, { passive: false });
+            boostBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                setBoost(false);
+            }, { passive: false });
+
+            // Адаптивное изменение размеров окна
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        function resizeCanvas() {
+            state.width = window.innerWidth;
+            state.height = window.innerHeight;
+            state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.floor(state.width * state.dpr);
+            canvas.height = Math.floor(state.height * state.dpr);
+        }
+
+        function resetExpedition() {
+            state.ship.x = 0;
+            state.ship.y = 0;
+            state.ship.vx = 0;
+            state.ship.vy = 0;
+            state.ship.angle = -Math.PI / 2;
+            state.ship.trail = [];
+            state.ship.rcsParticles = [];
+            state.camera.x = 0;
+            state.camera.y = 0;
+            state.completedShown = false;
+            state.paused = false;
+            initArtifacts();
+        }
+
+        // ==========================================================================
+        // 10. ГЛАВНЫЙ ИГРОВОЙ ЦИКЛ
+        // ==========================================================================
+        let lastFrameTime = performance.now();
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            updateSimulation(dt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            initEnvironment();
+            initArtifacts();
+            bindEvents();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

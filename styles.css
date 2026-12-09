@@ -1,0 +1,125 @@
+/* Базовые переменные для светлой темы */
+:root {
+    --bg-color: #eef2f6;
+    --card-bg: #ffffff;
+    --card-bg-hover: #fcfdfe;
+    --text-main: #0f172a;
+    --text-accent: #1d4ed8;
+    --border-color: #cbd5e1;
+    --border-top-highlight: #ffffff;
+    /* Многослойная тень для реалистичного объёма */
+    --depth-shadow: 
+        0 1px 2px rgba(15, 23, 42, 0.06),
+        0 6px 12px -2px rgba(15, 23, 42, 0.08),
+        0 16px 32px -4px rgba(15, 23, 42, 0.06);
+    --depth-shadow-active: 
+        0 1px 2px rgba(15, 23, 42, 0.12),
+        inset 0 2px 4px rgba(15, 23, 42, 0.06);
+}
+
+/* Автоматическая тёмная тема */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg-color: #090d16;
+        --card-bg: #151e2e;
+        --card-bg-hover: #192438;
+        --text-main: #f1f5f9;
+        --text-accent: #60a5fa;
+        --border-color: #243147;
+        --border-top-highlight: rgba(255, 255, 255, 0.08);
+        --depth-shadow: 
+            0 2px 4px rgba(0, 0, 0, 0.4),
+            0 10px 20px -4px rgba(0, 0, 0, 0.5),
+            0 24px 48px -8px rgba(0, 0, 0, 0.4);
+        --depth-shadow-active: 
+            0 1px 2px rgba(0, 0, 0, 0.6),
+            inset 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    /* Лёгкий радиальный градиент на фоне усиливает ощущение пространства */
+    background: radial-gradient(circle at 50% 0%, var(--card-bg) 0%, var(--bg-color) 75%);
+    background-attachment: fixed;
+    color: var(--text-main);
+    line-height: 1.5;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 3.5rem 1.25rem;
+    min-height: 100vh;
+}
+
+h1 {
+    font-size: clamp(1.5rem, 4vw, 2.05rem);
+    font-weight: 700;
+    margin-bottom: 2.25rem;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+li a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.35rem 1.6rem;
+    background-color: var(--card-bg);
+    color: var(--text-main);
+    text-decoration: none;
+    font-size: 1.05rem;
+    font-weight: 500;
+    border: 1px solid var(--border-color);
+    /* Блик на верхней кромке для объёма */
+    border-top-color: var(--border-top-highlight);
+    border-radius: 12px;
+    box-shadow: var(--depth-shadow);
+    /* Только мгновенный отклик цвета без плавающих анимаций */
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+li a::after {
+    content: "→";
+    font-size: 1.2rem;
+    opacity: 0.45;
+}
+
+/* Чёткий статичный фокус при наведении */
+li a:hover {
+    background-color: var(--card-bg-hover);
+    border-color: var(--text-accent);
+    color: var(--text-accent);
+}
+
+li a:hover::after {
+    opacity: 1;
+}
+
+/* Тактильное «вдавливание» карточки при клике */
+li a:active {
+    box-shadow: var(--depth-shadow-active);
+    transform: translateY(1px);
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 2rem 1rem;
+    }
+    li a {
+        padding: 1.1rem 1.25rem;
+        font-size: 0.95rem;
+    }
+}

@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ожившая история: Реставрация и анимация старинной фотографии</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Color Palette */
+            --sepia-dark: #3d2817;
+            --sepia-medium: #5c4033;
+            --sepia-light: #8b7355;
+            --cream: #f5f1e8;
+            --cream-dark: #e8e0d0;
+            --gold: #b8860b;
+            --gold-light: #d4af37;
+            --black: #1a1a1a;
+            --white: #ffffff;
+            
+            /* Typography */
+            --font-serif: 'Playfair Display', Georgia, serif;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            
+            /* Spacing */
+            --section-padding: 120px 20px;
+            --container-width: 1200px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--cream);
+            color: var(--sepia-dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Typography */
+        h1, h2, h3 {
+            font-family: var(--font-serif);
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            font-size: clamp(1.5rem, 4vw, 2.5rem);
+            margin-bottom: 1.5rem;
+            color: var(--sepia-dark);
+        }
+
+        h3 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: var(--sepia-medium);
+            max-width: 700px;
+        }
+
+        /* Container */
+        .container {
+            max-width: var(--container-width);
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Hero Section */
+        .hero {
+            position: relative;
+            height: 100vh;
+            min-height: 700px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--cream) 0%, var(--cream-dark) 100%);
+        }
+
+        .hero-video-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.6;
+        }
+
+        .hero-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .hero-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(245, 241, 232, 0.4);
+            z-index: 2;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 3;
+            text-align: center;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--gold-light);
+            border-radius: 4px;
+            box-shadow: 0 20px 60px rgba(61, 40, 23, 0.15);
+            max-width: 900px;
+            animation: fadeInUp 1.2s ease-out;
+        }
+
+        .hero-content h1 {
+            color: var(--sepia-dark);
+            margin-bottom: 1rem;
+        }
+
+        .hero-content .subtitle {
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-size: 1.25rem;
+            color: var(--sepia-medium);
+            margin-bottom: 2rem;
+            margin: 0 auto;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            background: var(--gold);
+            color: var(--white);
+            font-size: 0.875rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-radius: 2px;
+        }
+
+        /* Sections General */
+        section {
+            padding: var(--section-padding);
+            position: relative;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+
+        .section-header.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .section-number {
+            font-family: var(--font-serif);
+            font-size: 1rem;
+            color: var(--gold);
+            letter-spacing: 3px;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        /* Stage 1: Archive */
+        .archive-section {
+            background: linear-gradient(to bottom, var(--cream), var(--cream-dark));
+        }
+
+        .archive-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .archive-image {
+            position: relative;
+            opacity: 0;
+            transform: translateX(-30px);
+            transition: all 0.8s ease-out;
+        }
+
+        .archive-image.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .archive-frame {
+            background: var(--white);
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            transform: rotate(-2deg);
+            transition: transform 0.3s ease;
+        }
+
+        .archive-frame:hover {
+            transform: rotate(0deg) scale(1.02);
+        }
+
+        .archive-frame img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .archive-label {
+            position: absolute;
+            bottom: -30px;
+            right: 20px;
+            background: var(--sepia-dark);
+            color: var(--cream);
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            font-family: var(--font-serif);
+            transform: rotate(2deg);
+        }
+
+        .archive-text {
+            opacity: 0;
+            transform: translateX(30px);
+            transition: all 0.8s ease-out 0.2s;
+        }
+
+        .archive-text.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .archive-text p {
+            margin-bottom: 1.5rem;
+        }
+
+        .highlight {
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        /* Stage 2: Restoration - Before/After Slider */
+        .restoration-section {
+            background: var(--white);
+        }
+
+        .slider-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+
+        .slider-container.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .slider-wrapper {
+            position: relative;
+            overflow: hidden;
+            border: 8px solid var(--cream);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+
+        .slider-image {
+            width: 100%;
+            display: block;
+        }
+
+        .slider-image.after {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 50%;
+            height: 100%;
+            object-fit: cover;
+            border-right: 3px solid var(--gold);
+        }
+
+        .slider-handle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px;
+            height: 50px;
+            background: var(--gold);
+            border: 3px solid var(--white);
+            border-radius: 50%;
+            cursor: ew-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 10;
+            transition: transform 0.2s;
+        }
+
+        .slider-handle:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            background: var(--gold-light);
+        }
+
+        .slider-handle::before,
+        .slider-handle::after {
+            content: '←';
+            color: var(--white);
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .slider-handle::after {
+            content: '→';
+            margin-left: 2px;
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+            font-family: var(--font-serif);
+            font-size: 0.875rem;
+            color: var(--sepia-medium);
+        }
+
+        /* Stage 3: Animation — Vertical Video with Controls */
+        .animation-section {
+            background: linear-gradient(to bottom, var(--cream-dark), var(--cream));
+            text-align: center;
+        }
+
+        .video-container {
+            position: relative;
+            max-width: 500px;
+            margin: 3rem auto 0;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 0.8s ease-out;
+        }
+
+        .video-container.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 9 / 16;
+            max-height: 80vh;
+            overflow: hidden;
+            background: var(--black);
+            box-shadow: 0 30px 80px rgba(0,0,0,0.2);
+            border: 1px solid var(--gold-light);
+            margin: 0 auto;
+            cursor: pointer;
+        }
+
+        @supports not (aspect-ratio: 9 / 16) {
+            .video-wrapper {
+                padding-bottom: 177.77%;
+                height: 0;
+            }
+        }
+
+        .video-wrapper video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
+        }
+
+        .play-button {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            background: rgba(184, 134, 11, 0.95);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 10;
+            border: 4px solid var(--white);
+        }
+
+        .play-button:hover {
+            background: var(--gold-light);
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        .play-button::after {
+            content: '';
+            width: 0;
+            height: 0;
+            border-left: 30px solid var(--white);
+            border-top: 18px solid transparent;
+            border-bottom: 18px solid transparent;
+            margin-left: 8px;
+        }
+
+        .play-button.playing {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .video-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .video-wrapper:hover .video-controls,
+        .video-wrapper.paused .video-controls {
+            opacity: 1;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid var(--white);
+            background: rgba(0, 0, 0, 0.6);
+            color: var(--white);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .control-btn:hover {
+            background: var(--gold);
+            border-color: var(--gold);
+            transform: scale(1.1);
+        }
+
+        .video-hint {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: var(--sepia-light);
+            font-style: italic;
+        }
+
+        /* Gallery Section */
+        .gallery-section {
+            background: var(--white);
+            padding-bottom: 100px;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .gallery-card {
+            background: var(--cream);
+            border: 1px solid var(--cream-dark);
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease-out;
+        }
+
+        .gallery-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .gallery-card:nth-child(1) { transition-delay: 0.1s; }
+        .gallery-card:nth-child(2) { transition-delay: 0.2s; }
+        .gallery-card:nth-child(3) { transition-delay: 0.3s; }
+
+        .gallery-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+.gallery-card-image {
+    height: 320px; /* Немного увеличил высоту */
+    overflow: hidden;
+    position: relative;
+    background: var(--black);
+}
+
+.gallery-card-image img,
+.gallery-card-image video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center; /* Ключевое изменение — фокус на верх */
+    transition: transform 0.5s;
+}
+
+.gallery-card:hover .gallery-card-image img,
+.gallery-card:hover .gallery-card-image video {
+    transform: scale(1.05);
+}
+
+.gallery-card-content {
+    padding: 1rem 1.5rem 1.5rem; /* top right/left bottom */
+    text-align: center;
+}
+
+.gallery-card h3 {
+    font-family: var(--font-serif);
+    color: var(--sepia-dark);
+    margin-bottom: 0.75rem;
+}
+
+.gallery-card p {
+    font-size: 0.95rem;
+    color: var(--sepia-light);
+    margin-bottom: 1rem;
+}
+
+.tool-tag {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    background: var(--gold);
+    color: var(--white);
+    font-size: 0.75rem;
+    border-radius: 2px;
+}
+
+        /* Footer */
+        footer {
+            background: var(--sepia-dark);
+            color: var(--cream);
+            padding: 60px 20px 40px;
+            text-align: center;
+        }
+
+        footer p {
+            color: var(--cream-dark);
+            max-width: 600px;
+            margin: 0 auto 2rem;
+            font-size: 1rem;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .footer-links a {
+            color: var(--gold-light);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.3s;
+            border-bottom: 1px solid transparent;
+        }
+
+        .footer-links a:hover {
+            color: var(--white);
+            border-bottom-color: var(--gold-light);
+        }
+
+        .copyright {
+            font-size: 0.875rem;
+            color: var(--sepia-light);
+            border-top: 1px solid var(--sepia-medium);
+            padding-top: 2rem;
+            margin-top: 2rem;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            :root {
+                --section-padding: 80px 20px;
+            }
+
+            .hero-content {
+                padding: 1.5rem;
+            }
+
+            .archive-content {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+
+            .archive-frame {
+                max-width: 400px;
+                margin: 0 auto;
+            }
+
+            .slider-container {
+                max-width: 100%;
+            }
+
+            .video-container {
+                max-width: 100%;
+                padding: 0 20px;
+            }
+
+            .video-wrapper {
+                max-height: 70vh;
+            }
+
+            .play-button {
+                width: 80px;
+                height: 80px;
+            }
+
+            .play-button::after {
+                border-left: 25px solid var(--white);
+                border-top: 15px solid transparent;
+                border-bottom: 15px solid transparent;
+            }
+
+            .gallery-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-links {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-video-container">
+            <video class="hero-video" autoplay muted loop playsinline>
+                <source src="kling_20260919_VIDEO____________5161_0.mp4" type="video/mp4">
+            </video>
+        </div>
+        <div class="hero-overlay"></div>
+        
+        <div class="hero-content">
+            <span class="hero-badge">Цифровая реставрация</span>
+            <h1>Ожившая история: Реставрация и анимация старинной фотографии</h1>
+            <p class="subtitle">Как современные нейросети возвращают память к жизни: от архивного снимка до движущегося образа</p>
+        </div>
+    </section>
+
+    <!-- Stage 1: Archive Source -->
+    <section class="archive-section" id="archive">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-number">Этап 1</span>
+                <h2>Обращение к первоисточнику</h2>
+            </div>
+            
+            <div class="archive-content">
+                <div class="archive-image">
+                    <div class="archive-frame">
+                        <img src="Esenin_original.jpg" alt="Оригинальная фотография из архива музея">
+                        <div class="archive-label">Начало XX века</div>
+                    </div>
+                </div>
+                
+                <div class="archive-text">
+                    <p>Оригинал взят из фондов <span class="highlight">Государственного музея С.А. Есенина</span>. Фотографии начала XX века несут на себе следы времени: потёртости, трещины, выцветание и пылевые загрязнения.</p>
+                    
+                    <p>Несмотря на физические повреждения, эти снимки сохраняют <span class="highlight">бесценную историческую и эмоциональную ценность</span> — каждое пятно и каждая трещина рассказывают свою историю о прошедших десятилетиях.</p>
+                    
+                    <p>Наша задача — сохранить эту историю, очистив её от разрушительного воздействия времени, но сохранив подлинность момента.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stage 2: Digital Restoration -->
+    <section class="restoration-section" id="restoration">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-number">Этап 2</span>
+                <h2>Цифровое восстановление</h2>
+            </div>
+            
+            <p style="text-align: center; margin: 0 auto 3rem;">
+                С помощью инструментов искусственного интеллекта были устранены физические дефекты: удалены трещины и шум, восстановлен контраст, детализированы черты лица и текстуры, возвращена естественная тональность.
+            </p>
+            
+            <div class="slider-container">
+                <div class="slider-wrapper" id="sliderWrapper">
+                    <img src="Esenin_original.jpg" alt="До реставрации" class="slider-image">
+                    <img src="Esenin_pixbot.jpg" alt="После реставрации" class="slider-image after" id="afterImage">
+                    <div class="slider-handle" id="sliderHandle"></div>
+                </div>
+                
+                <div class="slider-labels">
+                    <span>Оригинал</span>
+                    <span>Реставрация</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stage 3: Animation -->
+    <section class="animation-section" id="animation">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-number">Этап 3</span>
+                <h2>Оживление образа</h2>
+            </div>
+            
+            <p style="margin: 0 auto 2rem;">
+                Финальный этап трансформации — анимация статичного изображения с помощью нейросети <span class="highlight">kling.ai</span>. Фотография обретает глубину, микродвижения и жизнь, создавая эффект присутствия и диалога сквозь время.
+            </p>
+            
+            <div class="video-container">
+                <div class="video-wrapper paused" id="videoWrapper">
+                    <video id="mainVideo" playsinline>
+                        <source src="kling_20260919_VIDEO____________5161_0.mp4" type="video/mp4">
+                    </video>
+                    <div class="play-button" id="playButton"></div>
+                    <div class="video-controls">
+                        <button class="control-btn" id="playPauseBtn" title="Воспроизвести / Пауза">
+                            <span id="playPauseIcon">▶</span>
+                        </button>
+                        <button class="control-btn" id="muteBtn" title="Включить / Выключить звук">
+                            <span id="muteIcon">🔇</span>
+                        </button>
+                    </div>
+                </div>
+                <p class="video-hint">Нажмите на видео для воспроизведения</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Gallery Section -->
+    <section class="gallery-section" id="gallery">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-number">Итог</span>
+                <h2>Путь трансформации</h2>
+            </div>
+            
+            <div class="gallery-grid">
+                <div class="gallery-card">
+                    <div class="gallery-card-image">
+                        <img src="Esenin_original.jpg" alt="Оригинал">
+                    </div>
+                    <div class="gallery-card-content">
+                        <h3>Оригинал (Музей)</h3>
+                        <p>Архивная фотография из фондов Государственного музея С.А. Есенина с характерными повреждениями времени</p>
+                        <span class="tool-tag">museum-esenin.ru</span>
+                    </div>
+                </div>
+                
+                <div class="gallery-card">
+                    <div class="gallery-card-image">
+                        <img src="Esenin_pixbot.jpg" alt="Реставрация">
+                    </div>
+                    <div class="gallery-card-content">
+                        <h3>Реставрация (Pixbot)</h3>
+                        <p>Восстановленное изображение с удалёнными дефектами, улучшенной детализацией и естественной цветопередачей</p>
+                        <span class="tool-tag">pixbot.ru</span>
+                    </div>
+                </div>
+                
+                <div class="gallery-card">
+                    <div class="gallery-card-image">
+                        <video muted loop playsinline poster="Esenin_pixbot.jpg">
+                            <source src="kling_20260919_VIDEO____________5161_0.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <div class="gallery-card-content">
+                        <h3>Анимация (Kling)</h3>
+                        <p>Оживлённое изображение с микродвижениями, создающее эффект присутствия и диалога сквозь время</p>
+                        <span class="tool-tag">kling.ai</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>Проект создан с целью сохранения и популяризации исторической памяти с помощью современных технологий.</p>
+            
+            <div class="footer-links">
+                <a href="https://museum-esenin.ru" target="_blank">Источник фото: museum-esenin.ru</a>
+                <a href="https://pixbot.ru" target="_blank">Реставрация: pixbot.ru</a>
+                <a href="https://kling.ai" target="_blank">Анимация: kling.ai</a>
+            </div>
+            
+            <div class="copyright">
+                © 2026. Мастер-класс IT-Top academy, Васильева А.С.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ========== Before/After Slider ==========
+        const sliderWrapper = document.getElementById('sliderWrapper');
+        const afterImage = document.getElementById('afterImage');
+        const sliderHandle = document.getElementById('sliderHandle');
+        let isDragging = false;
+
+        function updateSlider(x) {
+            const rect = sliderWrapper.getBoundingClientRect();
+            let position = ((x - rect.left) / rect.width) * 100;
+            position = Math.max(0, Math.min(100, position));
+            afterImage.style.width = position + '%';
+            sliderHandle.style.left = position + '%';
+        }
+
+        sliderHandle.addEventListener('mousedown', () => isDragging = true);
+        document.addEventListener('mouseup', () => isDragging = false);
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            updateSlider(e.clientX);
+        });
+
+        sliderHandle.addEventListener('touchstart', () => isDragging = true);
+        document.addEventListener('touchend', () => isDragging = false);
+        document.addEventListener('touchmove', (e) => {
+            if (!isDragging) return;
+            updateSlider(e.touches[0].clientX);
+        });
+
+        sliderWrapper.addEventListener('click', (e) => {
+            if (e.target === sliderHandle) return;
+            updateSlider(e.clientX);
+        });
+
+        // ========== Video Controls ==========
+        const video = document.getElementById('mainVideo');
+        const playButton = document.getElementById('playButton');
+        const playPauseIcon = document.getElementById('playPauseIcon');
+        const muteIcon = document.getElementById('muteIcon');
+        const videoWrapper = document.getElementById('videoWrapper');
+
+        function togglePlay() {
+            if (video.paused) {
+                video.play();
+            } else {
+                video.pause();
+            }
+        }
+
+        function updatePlayState() {
+            if (video.paused) {
+                playButton.classList.remove('playing');
+                videoWrapper.classList.add('paused');
+                playPauseIcon.textContent = '▶';
+            } else {
+                playButton.classList.add('playing');
+                videoWrapper.classList.remove('paused');
+                playPauseIcon.textContent = '⏸';
+            }
+        }
+
+        function toggleMute() {
+            video.muted = !video.muted;
+            muteIcon.textContent = video.muted ? '🔇' : '🔊';
+        }
+
+        playButton.addEventListener('click', togglePlay);
+        document.getElementById('playPauseBtn').addEventListener('click', togglePlay);
+        document.getElementById('muteBtn').addEventListener('click', toggleMute);
+
+        video.addEventListener('click', togglePlay);
+        video.addEventListener('play', updatePlayState);
+        video.addEventListener('pause', updatePlayState);
+        video.addEventListener('ended', updatePlayState);
+
+        // ========== Gallery video hover play ==========
+        document.querySelectorAll('.gallery-card-image video').forEach(v => {
+            v.parentElement.parentElement.addEventListener('mouseenter', () => {
+                v.play().catch(() => {});
+            });
+            v.parentElement.parentElement.addEventListener('mouseleave', () => {
+                v.pause();
+                v.currentTime = 0;
+            });
+        });
+
+        // ========== Scroll Animations ==========
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.section-header, .archive-image, .archive-text, .slider-container, .video-container, .gallery-card').forEach(el => {
+            observer.observe(el);
+        });
+
+        // ========== Parallax Hero ==========
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const heroVideo = document.querySelector('.hero-video');
+            if (heroVideo) {
+                heroVideo.style.transform = `translateY(${scrolled * 0.5}px)`;
+            }
+        });
+    </script>
+</body>
+</html>

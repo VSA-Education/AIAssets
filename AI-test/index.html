@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тест по ИИ</title>
+<style>
+  :root{
+    --bg:#0f1220;
+    --card:#1a1e33;
+    --card2:#232a45;
+    --txt:#eef1ff;
+    --muted:#9aa3c7;
+    --accent:#6c8cff;
+    --ok:#37d67a;
+    --bad:#ff5c72;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%,#1b2140 0%,var(--bg) 60%);
+    color:var(--txt);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    min-height:100%;
+  }
+  .app{
+    width:100%;
+    max-width:640px;
+    background:var(--card);
+    border:1px solid #2a3155;
+    border-radius:var(--radius);
+    padding:28px;
+    box-shadow:0 24px 60px rgba(0,0,0,.45);
+  }
+  h1{font-size:1.35rem;line-height:1.3;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:.9rem;margin-bottom:22px}
+
+  .bar{height:6px;background:#2a3155;border-radius:99px;overflow:hidden;margin-bottom:8px}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6c8cff,#8f6cff);transition:width .3s ease}
+  .count{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:20px}
+
+  .q{font-size:1.08rem;font-weight:600;line-height:1.45;margin-bottom:18px}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{
+    text-align:left;
+    background:var(--card2);
+    color:var(--txt);
+    border:1.5px solid #313a63;
+    border-radius:12px;
+    padding:14px 16px;
+    font-size:.96rem;
+    cursor:pointer;
+    transition:.15s;
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .opt:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+  .opt:disabled{cursor:default;opacity:.85}
+  .opt .mark{font-weight:700;min-width:18px}
+  .opt.correct{border-color:var(--ok);background:rgba(55,214,122,.14)}
+  .opt.wrong{border-color:var(--bad);background:rgba(255,92,114,.14)}
+  .opt.correct .mark{color:var(--ok)}
+  .opt.wrong .mark{color:var(--bad)}
+
+  .foot{display:flex;justify-content:flex-end;margin-top:22px}
+  .btn{
+    background:linear-gradient(90deg,#6c8cff,#8f6cff);
+    color:#fff;border:0;border-radius:12px;
+    padding:13px 26px;font-size:.98rem;font-weight:600;
+    cursor:pointer;transition:.15s;
+  }
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;border:1.5px solid #3a4370;color:var(--muted)}
+
+  .result{text-align:center;padding:10px 0}
+  .score{font-size:3.2rem;font-weight:800;background:linear-gradient(90deg,#6c8cff,#8f6cff);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+  .score small{font-size:1.4rem;color:var(--muted);-webkit-text-fill-color:var(--muted)}
+  .verdict{margin:14px 0 22px;color:var(--muted);font-size:1rem}
+  .review{text-align:left;margin-top:8px;border-top:1px solid #2a3155;padding-top:16px;display:flex;flex-direction:column;gap:14px;max-height:280px;overflow:auto}
+  .review .r{font-size:.9rem;line-height:1.4}
+  .review .r b{display:block;margin-bottom:4px}
+  .review .r .a-ok{color:var(--ok)}
+  .review .r .a-bad{color:var(--bad)}
+  .hide{display:none}
+
+  @media (max-width:480px){
+    .app{padding:20px}
+    h1{font-size:1.2rem}
+    .q{font-size:1rem}
+    .opt{padding:13px 14px;font-size:.92rem}
+    .btn{padding:12px 20px;width:100%}
+    .foot{justify-content:stretch}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div id="quiz">
+    <h1>Тест: основы ИИ и работа с LLM</h1>
+    <p class="sub">10 вопросов по пройденным конспектам</p>
+
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="count"><span id="step">Вопрос 1 из 10</span><span id="scoreLive">Верно: 0</span></div>
+
+    <div class="q" id="question">…</div>
+    <div class="opts" id="options"></div>
+
+    <div class="foot">
+      <button class="btn hide" id="next" disabled>Далее →</button>
+    </div>
+  </div>
+
+  <div id="finish" class="result hide">
+    <div class="score"><span id="finalScore">0</span><small>/10</small></div>
+    <p class="verdict" id="verdict"></p>
+    <button class="btn" id="restart">Пройти заново</button>
+    <div class="review" id="review"></div>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "Что такое искусственный интеллект (ИИ)?",
+    opts: [
+      "Способность компьютера решать задачи или воспроизводить поведение, обычно присущее человеку",
+      "Синоним нейронной сети",
+      "Программа для игр с заранее заданным поведением",
+      "База данных для хранения текстов"
+    ],
+    correct: 0
+  },
+  {
+    q: "Верно ли, что нейронная сеть и искусственный интеллект — это одно и то же?",
+    opts: [
+      "Да, это полные синонимы",
+      "Нет: нейронная сеть — лишь один из подходов к ИИ, она не равна ИИ",
+      "Нет: нейронная сеть — это часть браузера",
+      "Да, но только для локальных моделей"
+    ],
+    correct: 1
+  },
+  {
+    q: "Как называется математическая модель искусственного нейрона?",
+    opts: ["Токен", "Чанк", "Перцептрон", "Вокодер"],
+    correct: 2
+  },
+  {
+    q: "Что такое «вес входа» перцептрона?",
+    opts: [
+      "Количество нейронов в слое",
+      "Размер обучающей выборки",
+      "Скорость работы программы",
+      "Число, указывающее значимость (влияние) входного параметра"
+    ],
+    correct: 3
+  },
+  {
+    q: "Что такое dataset при обучении нейронной сети?",
+    opts: [
+      "Набор данных из входных значений и ожидаемого «эталонного» результата",
+      "Файл с настройками модели",
+      "Список всех слоёв нейронной сети",
+      "Готовая обученная модель"
+    ],
+    correct: 0
+  },
+  {
+    q: "Что такое токен в контексте работы LLM?",
+    opts: [
+      "Готовый ответ модели",
+      "Последовательность символов, имеющая смысл: слово или его часть",
+      "Отдельная нейронная сеть",
+      "Пара «логин-пароль»"
+    ],
+    correct: 1
+  },
+  {
+    q: "Какой механизм в LLM взвешивает важность слов друг для друга и формирует понимание контекста?",
+    opts: [
+      "Чанкинг",
+      "Детокенизация",
+      "Self-Attention (внимание)",
+      "Векторная база данных"
+    ],
+    correct: 2
+  },
+  {
+    q: "Что такое RAG?",
+    opts: [
+      "Способ полностью обучить модель с нуля",
+      "Протокол для вызова функций программы агентом",
+      "Формат хранения изображений",
+      "Архитектура, в которой для генерации ответа используются данные из внешней базы знаний"
+    ],
+    correct: 3
+  },
+  {
+    q: "Что происходит на этапе чанкинга при подготовке данных для RAG?",
+    opts: [
+      "Текст разбивается на фрагменты (чанки) с перекрытием, чтобы не терять смысл на стыках",
+      "Запрос пользователя переводится в аудио",
+      "Модель обучается с нуля на новых данных",
+      "Все документы объединяются в один огромный файл без разбиения"
+    ],
+    correct: 0
+  },
+  {
+    q: "Что такое MCP (Model Context Protocol)?",
+    opts: [
+      "Язык разметки для веб-страниц",
+      "Протокол, стандартизирующий вызов функций программ агентами ИИ",
+      "Модель эмбеддингов для RAG",
+      "Алгоритм шифрования трафика"
+    ],
+    correct: 1
+  }
+];
+
+const app = {
+  i: 0,
+  score: 0,
+  answers: []
+};
+
+const $ = id => document.getElementById(id);
+
+function render(){
+  const cur = QUESTIONS[app.i];
+  $("step").textContent = `Вопрос ${app.i + 1} из ${QUESTIONS.length}`;
+  $("scoreLive").textContent = `Верно: ${app.score}`;
+  $("barFill").style.width = `${(app.i / QUESTIONS.length) * 100}%`;
+  $("question").textContent = cur.q;
+
+  const box = $("options");
+  box.innerHTML = "";
+  const letters = ["А","Б","В","Г"];
+
+  cur.opts.forEach((text, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.innerHTML = `<span class="mark">${letters[idx]}</span><span>${text}</span>`;
+    btn.onclick = () => choose(idx, btn);
+    box.appendChild(btn);
+  });
+
+  $("next").disabled = true;
+  $("next").classList.add("hide");
+}
+
+function choose(idx, btn){
+  const cur = QUESTIONS[app.i];
+  const buttons = [...$("options").children];
+  buttons.forEach(b => b.disabled = true);
+
+  const isRight = idx === cur.correct;
+  app.answers[app.i] = { chosen: idx, correct: cur.correct };
+
+  if (isRight){
+    app.score++;
+    btn.classList.add("correct");
+    btn.querySelector(".mark").textContent = "✓";
+  } else {
+    btn.classList.add("wrong");
+    btn.querySelector(".mark").textContent = "✕";
+    buttons[cur.correct].classList.add("correct");
+    buttons[cur.correct].querySelector(".mark").textContent = "✓";
+  }
+
+  $("scoreLive").textContent = `Верно: ${app.score}`;
+
+  const next = $("next");
+  next.classList.remove("hide");
+  next.disabled = false;
+  next.textContent = (app.i === QUESTIONS.length - 1) ? "Показать результат" : "Далее →";
+}
+
+$("next").onclick = () => {
+  if (app.i < QUESTIONS.length - 1){
+    app.i++;
+    render();
+  } else {
+    finish();
+  }
+};
+
+function finish(){
+  $("quiz").classList.add("hide");
+  $("finish").classList.remove("hide");
+  $("finalScore").textContent = app.score;
+
+  const pct = app.score / QUESTIONS.length;
+  let verdict = "";
+  if (pct === 1)        verdict = "Идеально! Вы отлично владеете темой. 🏆";
+  else if (pct >= 0.8)  verdict = "Отличный результат — тема усвоена. 👏";
+  else if (pct >= 0.6)  verdict = "Хорошо! Есть что подтянуть. 📚";
+  else if (pct >= 0.4)  verdict = "Неплохо, но стоит повторить материал. 🔁";
+  else                  verdict = "Рекомендуем заново изучить конспекты. 💡";
+  $("verdict").textContent = verdict;
+
+  const letters = ["А","Б","В","Г"];
+  const rev = $("review");
+  rev.innerHTML = "<b style='color:var(--muted);font-size:.85rem;font-weight:600'>Разбор ответов</b>";
+  QUESTIONS.forEach((q, i) => {
+    const a = app.answers[i];
+    const ok = a && a.chosen === q.correct;
+    const chosenText = a ? `${letters[a.chosen]}. ${q.opts[a.chosen]}` : "—";
+    const rightText  = `${letters[q.correct]}. ${q.opts[q.correct]}`;
+    const div = document.createElement("div");
+    div.className = "r";
+    div.innerHTML = `
+      <b>${i + 1}. ${q.q}</b>
+      <div class="${ok ? 'a-ok' : 'a-bad'}">Ваш ответ: ${chosenText} ${ok ? "✓" : "✕"}</div>
+      ${ok ? "" : `<div class="a-ok">Верно: ${rightText}</div>`}
+    `;
+    rev.appendChild(div);
+  });
+}
+
+$("restart").onclick = () => {
+  app.i = 0; app.score = 0; app.answers = [];
+  $("finish").classList.add("hide");
+  $("quiz").classList.remove("hide");
+  render();
+};
+
+render();
+</script>
+</body>
+</html>
