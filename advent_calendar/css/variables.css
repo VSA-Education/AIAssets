@@ -1,0 +1,73 @@
+/* Дизайн-токены «Зимнее волшебство 2027»: палитра, шрифты, отступы, тени, слои. */
+:root {
+  color-scheme: dark;
+
+  /* Палитра */
+  --color-night: #0b1026;
+  --color-night-deep: #070a1a;
+  --color-indigo: #1b2450;
+  --color-ice: #8fe3e0;
+  --color-ice-soft: #cff3f2;
+  --color-gold: #f5d061;
+  --color-gold-deep: #d9ae3c;
+  --color-snow: #f7f9ff;
+  --color-text: #e8ecf9;
+  --color-text-muted: #a3adcb;
+  --color-glass: rgba(255, 255, 255, 0.06);
+  --color-glass-strong: rgba(255, 255, 255, 0.12);
+  --color-border: rgba(255, 255, 255, 0.14);
+  --color-border-ice: rgba(143, 227, 224, 0.38);
+  --color-border-gold: rgba(245, 208, 97, 0.55);
+
+  /* Градиенты */
+  --gradient-glass: linear-gradient(150deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03));
+  --gradient-gold: linear-gradient(135deg, #f7de8b 0%, #f5d061 45%, #d9ae3c 100%);
+  --gradient-ice: linear-gradient(135deg, #8fe3e0 0%, #6fb8d8 100%);
+  --gradient-modal: linear-gradient(160deg, rgba(27, 36, 80, 0.97), rgba(9, 13, 33, 0.99));
+
+  /* Шрифты */
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-heading: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+
+  /* Отступы */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Радиусы */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* Тени и свечение */
+  --shadow-card: 0 18px 40px rgba(3, 6, 20, 0.45);
+  --shadow-card-hover: 0 26px 60px rgba(3, 6, 20, 0.6);
+  --shadow-glow-gold: 0 0 28px rgba(245, 208, 97, 0.32);
+  --shadow-glow-ice: 0 0 26px rgba(143, 227, 224, 0.28);
+
+  /* Слои */
+  --z-aurora: 0;
+  --z-snow: 1;
+  --z-page: 2;
+  --z-header: 40;
+  --z-confetti: 60;
+  --z-toast: 80;
+
+  /* Анимации */
+  --duration-fast: 160ms;
+  --duration-base: 280ms;
+  --duration-slow: 520ms;
+  --ease-out: cubic-bezier(0.22, 0.8, 0.28, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Сетка */
+  --grid-columns: 6;
+  --card-min-height: 138px;
+  --page-max: 1180px;
+}

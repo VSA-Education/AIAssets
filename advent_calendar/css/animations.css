@@ -1,0 +1,96 @@
+/* Ключевые кадры, свечение и микроанимации. */
+
+@keyframes aurora-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6vw, 4vh, 0) scale(1.15);
+  }
+}
+
+@keyframes card-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: var(--shadow-card), 0 0 0 1px rgba(245, 208, 97, 0.16), 0 0 18px rgba(245, 208, 97, 0.25);
+  }
+  50% {
+    box-shadow: var(--shadow-card), 0 0 0 1px rgba(245, 208, 97, 0.3), 0 0 34px rgba(245, 208, 97, 0.5);
+  }
+}
+
+/* Живые детали интерфейса */
+
+.card.is-available .card__icon {
+  animation: twinkle 3.2s var(--ease-in-out) infinite;
+}
+
+.card--feature.is-available {
+  animation: glow-pulse 4.5s var(--ease-in-out) infinite;
+}
+
+/* Пользователи, отключившие анимации, получают статичную версию */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .card.is-available::after {
+    display: none;
+  }
+
+  .aurora span {
+    animation: none;
+  }
+}
